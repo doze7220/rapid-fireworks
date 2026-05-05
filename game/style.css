@@ -1,0 +1,155 @@
+body{margin:0;background:#000;color:white;font-family:sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;touch-action:manipulation}
+canvas{position:fixed;inset:0}
+.screen{display:none;position:fixed;inset:0;z-index:2}
+.screen.active{display:block}
+.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+.title-panel{background:none;padding:0;width:100%}
+.game-title{margin:0 0 10px;font-weight:900;letter-spacing:.15em;line-height:.9;text-shadow:0 0 20px #fff,0 0 40px #4da6ff,0 0 60px #ff66cc}
+.game-title .big-letter{font-size:140px;color:#ffd700}
+.game-title .word{font-size:80px}
+.game-title .second{margin-top:10px}
+.game-subtitle{font-size:28px;margin:0 0 60px;color:#fff;text-shadow:0 0 10px #000,0 0 20px #fff;letter-spacing:.1em;font-weight:bold}
+.start-prompt-btn{background:none;border:none;color:#fff;font-size:32px;font-weight:900;letter-spacing:.2em;text-shadow:0 0 15px #4da6ff,0 0 30px #ff66cc;animation:pulsePrompt 1.8s ease-in-out infinite;cursor:pointer;padding:20px 40px}
+@keyframes pulsePrompt{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none;transition:transform .08s ease,filter .12s ease}
+button.pressing{transform:scale(.92)}
+button.pop{animation:buttonPop .22s ease-out}
+@keyframes buttonPop{0%{transform:scale(.92)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+.level-buttons{position:absolute;top:66%;left:50%;transform:translate(-50%,-50%);display:none;gap:18px}
+.level-btn{width:150px;height:90px;font-weight:bold}
+.stat{font-size:14px;margin-top:6px}
+#countdownLabel, #timerLabel{position:absolute;top:32%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold}
+#countdownText, #timerText{position:absolute;top:40%;left:50%;transform:translateX(-50%);font-size:72px;font-weight:bold}
+.annotation-text{position:absolute;left:0;width:100%;text-align:center;font-size:22px;font-weight:bold;color:#ffd700;text-shadow:0 0 10px #000;display:none}
+#countdownTip{top:calc(66% - 45px - 50px)}
+#craftingTip{top:calc(66% - 45px - 50px);color:#66ff99}
+#balanceTip{display:none}
+
+.show-message{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700;pointer-events:none}
+.show-message.active{display:flex;animation:showMessageFade 1.5s ease-out forwards}
+@keyframes showMessageFade{0%{opacity:0;transform:scale(.96)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+.curtain{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+.curtain.active{display:flex;animation:curtainEnd 3s ease-in-out forwards}
+.curtain-text{font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700}
+@keyframes curtainEnd{0%{opacity:0}22%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.preparation{padding:60px}
+.prep-list{display:flex;flex-direction:column;gap:40px;align-items:flex-start}
+.prep-item{font-size:62px;font-weight:900;opacity:0;transform:translateX(-40px);transition:all .4s cubic-bezier(.18,.89,.32,1.28);letter-spacing:.05em}
+.prep-item.active{opacity:1;transform:translateX(0)}
+.prep-label{color:#aaa;margin-right:24px;font-size:.85em}
+.prep-lv{font-family:monospace;text-shadow:0 0 20px rgba(255,255,255,.2)}
+.rank-s{color:#ffd700;text-shadow:0 0 15px #fff,0 0 30px #ffd700}
+.rank-a{color:#ff4d4d;text-shadow:0 0 15px #ff4d4d}
+.rank-b{color:#4da6ff;text-shadow:0 0 15px #4da6ff}
+.rank-c{color:#66ff99;text-shadow:0 0 15px #66ff99}
+.rank-d{color:#fff}
+.rank-e{color:#888}
+.reaction{position:fixed;bottom:40px;left:50%;z-index:5;font-size:24px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #ffd700;animation:floatReaction 3s ease-out forwards;pointer-events:none;white-space:nowrap}
+@keyframes floatReaction{0%{opacity:0;transform:translate(-50%,42px) scale(.9)}16%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(1.15)}}
+.mini-particle{position:fixed;z-index:20;pointer-events:none;font-weight:900;text-shadow:0 0 8px currentColor;animation:miniParticle .55s ease-out forwards}
+@keyframes miniParticle{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+.result-reaction{position:fixed;z-index:5;font-size:22px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #4da6ff;animation:resultReaction 6s ease-out forwards;pointer-events:none;white-space:nowrap}
+@keyframes resultReaction{0%{opacity:0;transform:translateY(20px)}15%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+.result-frame{width:min(760px,92vw);padding:14px 34px 18px;border:3px solid rgba(255,255,255,.85);border-radius:22px;background:rgba(0,0,0,.78);box-shadow:0 0 28px rgba(255,255,255,.25),inset 0 0 20px rgba(255,255,255,.08)}
+.result-table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:21px}
+.result-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.18)}
+.result-name{text-align:left;color:#ddd;width:38%}
+.result-score{text-align:center;font-weight:bold;width:24%}
+.result-rank{text-align:left;font-weight:bold;width:38%}
+.rank-letter{font-size:1.28em;font-weight:900;margin-right:2px}
+.total-score{margin-top:8px;font-size:26px;font-weight:bold}
+.final-rank{font-size:72px;font-weight:900;line-height:1;text-shadow:0 0 18px currentColor}
+.rank-comment{margin-top:4px;font-size:19px;font-weight:bold;color:#fff;text-shadow:0 0 8px #000}
+.rank-s{color:#ffd700}.rank-a{color:#ff66ff}.rank-b{color:#66ccff}.rank-c{color:#66ff99}.rank-d{color:#ccc}.rank-e{color:#888}
+.upgrade-line{margin:10px auto 8px;height:2px;width:92%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+.upgrade-points{font-size:19px;font-weight:bold;margin-bottom:6px;color:#ffd700}
+.upgrade-buttons{display:flex;justify-content:center;gap:12px;margin-bottom:0}
+.upgrade-btn{width:180px;min-height:70px;padding:8px 12px;background:linear-gradient(180deg,#fff,#cfe8ff);color:#111;font-weight:bold;line-height:1.35}
+.upgrade-small{font-size:14px}
+.upgrade-btn:disabled{cursor:not-allowed;background:#555;color:#aaa;opacity:.8}
+.retry-btn{margin-top:0;min-width:180px}
+
+.description-area{
+  min-height: 24px;
+  margin: 10px 0;
+  font-size: 16px;
+  color: #ff944d;
+  text-shadow: 0 0 8px #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+#craftDescription{
+  position: absolute;
+  top: calc(66% + 45px + 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+}
+
+#upgradeDescription{
+  margin: 20px 0;
+  color: #4da6ff;
+}
+
+.debug-menu {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(0,0,0,0.4);
+  padding: 8px 16px;
+  border-radius: 12px;
+  opacity: 0.15;
+  transition: opacity 0.3s, background 0.3s;
+  align-items: center;
+}
+.debug-menu:hover {
+  opacity: 1;
+  background: rgba(0,0,0,0.8);
+}
+.debug-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.25);
+  margin-bottom: 4px;
+  letter-spacing: 0.12em;
+  font-weight: bold;
+  transition: color 0.3s;
+}
+.debug-menu:hover .debug-label {
+  color: #fff;
+}
+.debug-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.db-link {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: color 0.2s, text-shadow 0.2s;
+  font-weight: bold;
+}
+.db-link:hover {
+  color: #fff;
+  text-shadow: 0 0 10px #4da6ff, 0 0 20px #4da6ff;
+}
+.db-sep {
+  font-size: 10px;
+  color: rgba(255,255,255,0.15);
+  pointer-events: none;
+}
+.db-link-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  pointer-events: none;
+  font-weight: bold;
+}

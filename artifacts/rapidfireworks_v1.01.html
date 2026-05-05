@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAPID FIREWORKS</title>
+  <style>
+    body{margin:0;background:#000;color:white;font-family:sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;touch-action:manipulation}
+    canvas{position:fixed;inset:0}
+    .screen{display:none;position:fixed;inset:0;z-index:2}
+    .screen.active{display:block}
+    .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+    .title-panel{background:none;padding:0;width:100%}
+    .game-title{margin:0 0 10px;font-weight:900;letter-spacing:.15em;line-height:.9;text-shadow:0 0 20px #fff,0 0 40px #4da6ff,0 0 60px #ff66cc}
+    .game-title .big-letter{font-size:140px;color:#ffd700}
+    .game-title .word{font-size:80px}
+    .game-title .second{margin-top:10px}
+    .game-subtitle{font-size:28px;margin:0 0 60px;color:#fff;text-shadow:0 0 10px #000,0 0 20px #fff;letter-spacing:.1em;font-weight:bold}
+    .start-prompt-btn{background:none;border:none;color:#fff;font-size:32px;font-weight:900;letter-spacing:.2em;text-shadow:0 0 15px #4da6ff,0 0 30px #ff66cc;animation:pulsePrompt 1.8s ease-in-out infinite;cursor:pointer;padding:20px 40px}
+    @keyframes pulsePrompt{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+    button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none;transition:transform .08s ease,filter .12s ease}
+    button.pressing{transform:scale(.92)}
+    button.pop{animation:buttonPop .22s ease-out}
+    @keyframes buttonPop{0%{transform:scale(.92)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+    .level-buttons{position:absolute;top:66%;left:50%;transform:translate(-50%,-50%);display:none;gap:18px}
+    .level-btn{width:150px;height:90px;font-weight:bold}
+    .stat{font-size:14px;margin-top:6px}
+    #countdownLabel, #timerLabel{position:absolute;top:32%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold}
+    #countdownText, #timerText{position:absolute;top:40%;left:50%;transform:translateX(-50%);font-size:72px;font-weight:bold}
+    .annotation-text{position:absolute;left:0;width:100%;text-align:center;font-size:22px;font-weight:bold;color:#ffd700;text-shadow:0 0 10px #000;display:none}
+    #countdownTip{top:calc(66% - 45px - 50px)}
+    #craftingTip{top:calc(66% - 45px - 50px);color:#66ff99}
+    #balanceTip{display:none}
+
+    .show-message{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700;pointer-events:none}
+    .show-message.active{display:flex;animation:showMessageFade 1.5s ease-out forwards}
+    @keyframes showMessageFade{0%{opacity:0;transform:scale(.96)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+    .curtain{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+    .curtain.active{display:flex;animation:curtainEnd 3s ease-in-out forwards}
+    .curtain-text{font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700}
+    @keyframes curtainEnd{0%{opacity:0}22%{opacity:1}72%{opacity:1}100%{opacity:0}}
+    .preparation{padding:60px}
+    .prep-list{display:flex;flex-direction:column;gap:40px;align-items:flex-start}
+    .prep-item{font-size:62px;font-weight:900;opacity:0;transform:translateX(-40px);transition:all .4s cubic-bezier(.18,.89,.32,1.28);letter-spacing:.05em}
+    .prep-item.active{opacity:1;transform:translateX(0)}
+    .prep-label{color:#aaa;margin-right:24px;font-size:.85em}
+    .prep-lv{font-family:monospace;text-shadow:0 0 20px rgba(255,255,255,.2)}
+    .rank-s{color:#ffd700;text-shadow:0 0 15px #fff,0 0 30px #ffd700}
+    .rank-a{color:#ff4d4d;text-shadow:0 0 15px #ff4d4d}
+    .rank-b{color:#4da6ff;text-shadow:0 0 15px #4da6ff}
+    .rank-c{color:#66ff99;text-shadow:0 0 15px #66ff99}
+    .rank-d{color:#fff}
+    .rank-e{color:#888}
+    .reaction{position:fixed;bottom:40px;left:50%;z-index:5;font-size:24px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #ffd700;animation:floatReaction 3s ease-out forwards;pointer-events:none;white-space:nowrap}
+    @keyframes floatReaction{0%{opacity:0;transform:translate(-50%,42px) scale(.9)}16%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(1.15)}}
+    .mini-particle{position:fixed;z-index:20;pointer-events:none;font-weight:900;text-shadow:0 0 8px currentColor;animation:miniParticle .55s ease-out forwards}
+    @keyframes miniParticle{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+    .result-reaction{position:fixed;z-index:5;font-size:22px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #4da6ff;animation:resultReaction 6s ease-out forwards;pointer-events:none;white-space:nowrap}
+    @keyframes resultReaction{0%{opacity:0;transform:translateY(20px)}15%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+    .result-frame{width:min(760px,92vw);padding:14px 34px 18px;border:3px solid rgba(255,255,255,.85);border-radius:22px;background:rgba(0,0,0,.78);box-shadow:0 0 28px rgba(255,255,255,.25),inset 0 0 20px rgba(255,255,255,.08)}
+    .result-table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:21px}
+    .result-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.18)}
+    .result-name{text-align:left;color:#ddd;width:38%}
+    .result-score{text-align:center;font-weight:bold;width:24%}
+    .result-rank{text-align:left;font-weight:bold;width:38%}
+    .rank-letter{font-size:1.28em;font-weight:900;margin-right:2px}
+    .total-score{margin-top:8px;font-size:26px;font-weight:bold}
+    .final-rank{font-size:72px;font-weight:900;line-height:1;text-shadow:0 0 18px currentColor}
+    .rank-comment{margin-top:4px;font-size:19px;font-weight:bold;color:#fff;text-shadow:0 0 8px #000}
+    .rank-s{color:#ffd700}.rank-a{color:#ff66ff}.rank-b{color:#66ccff}.rank-c{color:#66ff99}.rank-d{color:#ccc}.rank-e{color:#888}
+    .upgrade-line{margin:10px auto 8px;height:2px;width:92%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+    .upgrade-points{font-size:19px;font-weight:bold;margin-bottom:6px;color:#ffd700}
+    .upgrade-buttons{display:flex;justify-content:center;gap:12px;margin-bottom:0}
+    .upgrade-btn{width:180px;min-height:70px;padding:8px 12px;background:linear-gradient(180deg,#fff,#cfe8ff);color:#111;font-weight:bold;line-height:1.35}
+    .upgrade-small{font-size:14px}
+    .upgrade-btn:disabled{cursor:not-allowed;background:#555;color:#aaa;opacity:.8}
+    .retry-btn{margin-top:0;min-width:180px}
+
+    .description-area{min-height:24px;margin:10px 0;font-size:16px;color:#ff944d;text-shadow:0 0 8px #000;display:flex;align-items:center;justify-content:center;font-weight:bold}
+    #craftDescription{position:absolute;top:calc(66% + 45px + 20px);left:50%;transform:translateX(-50%);width:100%}
+    #upgradeDescription{margin:20px 0;color:#4da6ff}
+    .debug-mode{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,0.15);cursor:pointer;z-index:10;letter-spacing:0.1em;font-family:sans-serif;transition:color 0.3s}
+    .debug-mode:hover{color:rgba(255,255,255,0.6)}
+  </style>
+</head>
+
+<body>
+
+  <canvas id="canvas"></canvas>
+  <div id="showMessage" class="show-message"></div>
+  <div id="curtain" class="curtain">
+    <div class="curtain-text" id="curtainText"></div>
+  </div>
+
+  <div id="title" class="screen active">
+    <div class="center">
+      <div class="panel title-panel">
+        <h1 class="game-title">
+          <div><span class="big-letter">R</span><span class="word">APID</span></div>
+          <div class="second"><span class="big-letter">F</span><span class="word">IREWORKS</span></div>
+        </h1>
+        <h2 class="game-subtitle" id="gameSubtitle"></h2>
+        <button id="startBtn" class="start-prompt-btn"></button>
+      </div>
+    </div>
+    <div id="debugMode" class="debug-mode">DEBUG MODE</div>
+  </div>
+
+  <div id="select" class="screen">
+    <div id="countdownLabel"></div>
+    <div id="countdownText"></div>
+    <div id="countdownTip" class="annotation-text"></div>
+    <div id="timerLabel"></div>
+    <div id="timerText"></div>
+    <div id="craftingTip" class="annotation-text"></div>
+
+    <div class="level-buttons" id="levelButtons">
+      <button class="level-btn craft-btn" id="amountBtn">
+        <span id="amountButtonLabel"></span>
+        <div class="stat">Lv.<span id="amountLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="spreadBtn">
+        <span id="spreadButtonLabel"></span>
+        <div class="stat">Lv.<span id="spreadLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="colorBtn">
+        <span id="colorButtonLabel"></span>
+        <div class="stat">Lv.<span id="colorLv">1</span></div>
+      </button>
+    </div>
+    <div id="craftDescription" class="description-area"></div>
+    <div id="balanceTip" class="annotation-text"></div>
+  </div>
+
+  <div id="preparation" class="screen">
+    <div class="center">
+      <div class="prep-list" id="prepList">
+        <div class="prep-item" id="prepItemAmount"><span class="prep-label" id="prepLabelAmount">玉数</span> <span class="prep-lv">Lv.<span id="prepValAmount">1</span></span></div>
+        <div class="prep-item" id="prepItemSpread"><span class="prep-label" id="prepLabelSpread">拡散</span> <span class="prep-lv">Lv.<span id="prepValSpread">1</span></span></div>
+        <div class="prep-item" id="prepItemColor"><span class="prep-label" id="prepLabelColor">色彩</span> <span class="prep-lv">Lv.<span id="prepValColor">1</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="show" class="screen"></div>
+
+  <div id="result" class="screen">
+    <div class="center">
+      <div class="result-frame">
+        <table class="result-table">
+          <tr>
+            <td class="result-name" id="resultAmountLabel"></td>
+            <td class="result-score" id="resultAmountScore"></td>
+            <td class="result-rank" id="resultAmountRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultSpreadLabel"></td>
+            <td class="result-score" id="resultSpreadScore"></td>
+            <td class="result-rank" id="resultSpreadRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultColorLabel"></td>
+            <td class="result-score" id="resultColorScore"></td>
+            <td class="result-rank" id="resultColorRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultFireworkLabel"></td>
+            <td class="result-score" id="resultFireworkScore"></td>
+            <td class="result-rank" id="resultFireworkRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultAudienceLabel"></td>
+            <td class="result-score" id="resultAudienceScore"></td>
+            <td class="result-rank" id="resultAudienceRank"></td>
+          </tr>
+        </table>
+
+        <div class="total-score" id="resultTotalScore"></div>
+        <div class="final-rank" id="resultFinalRank"></div>
+        <div class="rank-comment" id="rankComment"></div>
+
+        <div class="upgrade-line"></div>
+
+        <div class="upgrade-points"><span id="upgradePointLabel"></span>　<span id="upgradePointView">0</span></div>
+
+        <div class="upgrade-buttons">
+          <button class="upgrade-btn" id="upgradeClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeAutoClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeTimeBtn"></button>
+        </div>
+
+        <div id="upgradeDescription" class="description-area"></div>
+
+        <button class="retry-btn big-effect-btn" id="againBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PARAMS = {
+      maxLevel: 1000,
+      craftBaseTime: 10,
+      craftTimePerUpgrade: 2,
+      autoClickBaseInterval: 260,
+      autoClickIntervalDecrease: 14,
+      autoClickMinInterval: 48,
+      autoClickMaxLevel: 10,
+      showEndMinWait: 2500,
+      finishParticleThreshold: 12,
+      curtainDuration: 3000,
+      rankThresholds: { S: 900, A: 650, B: 400, C: 220, D: 90 },
+      resultWeights: { color: 0.18, spread: 0.18, amount: 0.18, firework: 0.28, audience: 0.18 },
+      balanceBonusRate: 0.45,
+      audienceRandomRange: 181,
+      audienceRandomOffset: -60,
+      upgradeCosts: { click: 18, autoClick: 35, time: 22 },
+      nightSky: { starCount: 260, milkyWayDotCount: 520 },
+      fireworks: {
+        maxMainCount: 35,
+        maxResultLoopCount: 6,
+        maxTurns: 5,
+        particleCap: 720,
+        finaleExtraParticles: 250,
+        baseParticles: 34,
+        spreadParticleFactor: 1.75,
+        skyFlashNormal: 0.18,
+        skyFlashFinale: 0.34
+      }
+    };
+
+    const TEXTS = {
+      buttons: {
+        start: "CLICK START",
+        again: "もう一度",
+        color: "色彩",
+        spread: "拡散",
+        amount: "玉数"
+      },
+      subtitle: "〜連打で造ろう！花火職人〜",
+      annotations: {
+        countdownTip: "ボタンを連打して花火を造ろう！",
+        craftingTip: "ボタン連打でレベルを上げろ！バランスよく上げると高評価！",
+        balanceTip: ""
+      },
+      labels: {
+        countdown: "花火制作まであと",
+        crafting: "花火制作中 残り時間",
+        preparing: "花火制作完了！",
+        launchStart: "打ち上げ開始！",
+        showEnd: "演目終了",
+        totalScore: "総合評価",
+        upgradePoints: "残り強化ポイント",
+        rankSuffix: "ランク",
+        level: "Lv",
+        cost: "必要pt",
+        upgrades: {
+          click: "クリック強化",
+          autoClick: "自動クリック",
+          time: "制限時間"
+        },
+        result: {
+          color: "色彩",
+          spread: "拡散",
+          amount: "玉数",
+          firework: "花火の出来",
+          audience: "観客の反応"
+        }
+      },
+      descriptions: {
+        crafting: {
+          amount: "打ち上げる花火の数です。レベルが多いほど増えます。",
+          spread: "花火の広がり具合です。レベルが上がるほど大きな花火になります。",
+          color: "花火の色の豊かさです。レベルが多いほど多種多様な色の花火が上がります。"
+        },
+        upgrades: {
+          click: "1回のクリックで上がる花火製作レベルが増えます。",
+          autoClick: "花火製作ボタンを押し続けるとレベルが上がります。強化レベルを上げると連打速度が早くなります。",
+          time: "花火製作の制限時間が増えます。"
+        }
+      },
+      rankComments: {
+        S: ["伝説に残る花火職人です！", "夜空を支配するほどの名人芸です！", "観客全員が忘れられない花火でした！"],
+        A: ["あなたは素晴らしい花火職人です！", "見事な色彩感覚と技術です！", "会場中があなたの花火に魅了されました！"],
+        B: ["なかなかの腕前ですね！", "美しい花火でした。次はさらなる高みへ！", "安定した打ち上げでした。"],
+        C: ["まずまずの出来栄えです。", "悪くないですね。もっと練習しましょう！", "基本的な技術は身についているようです。"],
+        D: ["もう少し頑張りましょう。", "修行が必要です。連打を極めましょう！", "玉の質を上げる工夫が必要です。"],
+        E: ["職人への道はまだ始まったばかりです。", "気合を入れて連打しましょう！", "まずは基本から見直しましょう。"]
+      },
+      audience: {
+        normal: ["おおー！", "きれい！", "パチパチ", "いいね！", "わあっ！", "夜空に咲いた！", "かわいい花火", "色がきれい", "もう一発！", "おっ、いい感じ！", "見えた見えた！", "空が明るい！", "雰囲気あるね！", "いい色だ！", "お見事！", "綺麗に開いた！", "いいタイミング！", "光が弾けた！", "素敵だね！", "夜空に宝石みたい！", "キラキラしてる！", "形がきれい！", "職人さん、いいぞ！", "見応えあるね！", "パッと明るくなった！", "今の好き！", "きれいな丸！", "拍手！", "色鮮やかだね！", "夜空に絵を描いたみたい！", "もっと見たい！", "いい風が吹いてる！", "今日の夜空は最高だね！", "心が温かくなる色！", "優しい光だね！", "ふわっと広がった！", "おお、綺麗に上がった！", "いいリズムだね！", "夜空が喜んでるみたい！", "癒される〜！", "静かに広がる感じが好き！", "柔らかい光だね！", "今日の職人さん、調子いい！", "色の組み合わせが素敵！", "見てて楽しい！", "夜空がキャンバスみたい！", "ふわっと咲いたね！", "優しい色合いだ！", "もっと続けてほしい！", "いい雰囲気だ〜！", "お、来るぞ来るぞ！", "広がりがきれい！", "今日の花火、好きだなぁ！", "夜空に映えるね！", "いい音がしそう！"],
+        good: ["たまやー！", "すごーい！", "大迫力！", "最高だね！", "おおおー！", "これは見事！", "夜空いっぱい！", "きれいすぎる！", "職人技だ！", "会場が沸いてる！", "鳥肌立った！", "もう一回見たい！", "空が花でいっぱい！", "迫力あるね！", "大成功だね！", "ブラボー！", "花火大会みたい！", "夜空が祭りだ！", "拍手が止まらない！", "これは名作！", "テンション上がる！", "最高の一発！", "美しい……！", "芸術の域だね！", "感動が止まらない！", "天才か……！", "胸に響く輝き！", "これぞ花火！", "完璧すぎる…！", "一生の思い出だよ！", "夜空が歓声を上げてる！", "色の重なりが神がかってる！", "光の雨みたい！", "息を呑む美しさ！", "今日一番の盛り上がり！", "職人さん、最高！", "会場が震えてる！", "光が踊ってるみたい！", "豪華すぎる！", "一瞬で心奪われた！", "夜空が祝福してる！", "色の深みがすごい！", "一発一発が芸術！", "見惚れちゃう…！", "今日の主役だね！"],
+        low: ["おお？", "がんばれー！", "小さめだけどきれい！", "パチパチ！", "次も楽しみ！", "かわいい花火だね！", "静かで良いね！", "優しい光だ！", "落ち着く色だね！", "ふわっとしてて好き！", "じんわり来るね！", "夜空にそっと咲いたね！", "これはこれで味がある！", "応援してるよ！", "次も期待してる！", "静かな夜に合うね！", "優しい雰囲気だ！", "ほっとする光だね！", "ゆっくり楽しめるね！", "いい感じに広がった！", "色がきれいだよ！", "次の一発が楽しみ！", "職人さん、いいペース！", "夜空に馴染むね！", "柔らかい光が心地いい！", "控えめだけど好き！", "じわじわ良さが出てる！", "次はどんな色かな！", "落ち着いた雰囲気が良い！", "まだまだ楽しめる！"],
+        finale: ["たまやー！！", "フィナーレだー！", "大歓声！！", "すごすぎる！", "会場総立ち！", "夜空が爆発した！", "これは忘れられない！", "拍手喝采！", "圧巻の締めくくり！", "鳥肌もの！", "大成功ーー！", "空一面が輝いた！", "感動した！！", "最高のフィナーレ！", "全部持っていった！", "夢みたいだね！", "花火職人バンザイ！", "銀河が見えた！", "これを見に来たんだ！", "圧倒的スケール！", "天まで届きそう！", "光の嵐だ！", "夜空が祝福してる！", "心が震える！", "今日一番の盛り上がり！", "職人さん、最高の締め！", "色の洪水だ！", "眩しすぎる美しさ！", "会場が一体になった！", "一生忘れない！", "夜空が歓喜してる！", "光が降ってくるみたい！", "完璧なラスト！", "胸が熱くなる！", "最高の夜だ！"],
+        anticipation: ["わくわく…", "おっ、まさか…？", "大きそうな花火…", "来るぞ…！", "まだ終わらないのか！？", "最後にすごいの来る！？", "空気が変わった…？", "期待しちゃうな…", "次はなんだ…！？", "何かすごいのが来そう！"],
+        scroll: {
+          S: ["最高だったな…", "言葉が出ない", "また絶対見に来よう！", "一生の思い出になった！", "歴史に残る夜だね！", "完璧だった！", "花火職人さんありがとう！", "夢のような時間だった！", "拍手が止まらない！", "夜空を塗り替えたね！", "芸術品だったよ！", "心がバクバクしてる！", "天国みたいだった！", "また明日も見たい！", "魂を感じたよ！", "銀河を地上に降ろしたみたい！", "最高の夜をありがとう！", "色彩も拡散も完璧！", "夢じゃなかったね！", "また絶対誘ってね！", "今日の花火は伝説だよ！", "一生語れるね！", "胸が熱くなった！", "感動が止まらない！", "夜空が祝福してた！", "心が震えたよ！", "一瞬で魅了された！", "息を呑む美しさだった！", "今日という日を忘れない！", "光の魔法みたいだった！", "職人さんの情熱を感じた！", "夜空が輝き続けてる気がする！", "帰り道も余韻がすごい！", "最高の芸術だった！", "胸いっぱいの感動！", "また来たいと思わせる花火だった！", "心が浄化された気分！", "夜空が祝福してたよ！", "一生の宝物ね！", "今日の主役だったよ！", "光の世界に迷い込んだみたい！", "感動で震えた！", "夜空が泣いてるみたいに綺麗だった！", "また見たいと心から思った！", "ありがとう、最高の夜！"],
+          A: ["きれいだったね！", "見に来てよかった！", "職人さんの腕が良いね！", "来年も楽しみ！", "感動した！", "夜空が明るかったね！", "また次も見たいね！", "センスあるよね！", "いい夜になったね！", "目に焼き付けたよ！", "お見事だったね！", "宝石箱みたいだった！", "余韻がすごい！", "帰り道も明るい気分！", "色の混ざり方が綺麗だった！", "また誘ってほしいな！", "最高の休日だ！", "心が温かくなった！", "今日の花火、好きだった！", "また見たいな！", "夜空が喜んでたね！", "光が優しかった！", "ちょうどいい迫力だった！", "心地よい時間だった！", "今日の花火は特別だった！", "色彩が素晴らしかった！", "見応えがあったね！", "夜風と花火が合ってた！", "また来ようよ！", "気持ちが晴れたよ！", "今日の花火、忘れられない！", "職人さんのこだわりを感じた！", "夜空が華やかだった！", "素敵な夜になった！", "また見たいと思った！", "光の広がりが綺麗だった！", "心が癒されたよ！", "今日の花火は最高の思い出！", "また来たいね！", "夜空が優しかった！", "色の組み合わせが良かった！", "見てて楽しかった！", "今日の花火は大成功！", "また誘ってね！", "素敵な時間をありがとう！"],
+          B: ["いい花火だった！", "楽しかったね！", "ちょうどいい感じ！", "また行こうか！", "心地いい時間だった！", "花火っていいよね！", "また誘ってね！", "風情があるね！", "ゆっくり見れたね！", "いい夏の思い出！", "満足満足！", "色彩が好みだったな！", "職人さん、お疲れ様！", "ちょうどいい迫力！", "空気が澄んでたね！", "優しい光が良かった！", "落ち着いた雰囲気が好き！", "また見たいな！", "今日の花火、癒された！", "次も楽しみ！", "夜空に馴染んでたね！", "静かで良い感じだった！", "色が綺麗だったよ！", "心が落ち着いた！", "いい夜だった！", "今日の花火、好きだったよ！", "また来たいと思った！", "ゆったり楽しめた！", "光が柔らかかった！", "夜風が気持ちよかった！", "今日の花火、心に残った！", "また見たい気持ちになった！", "優しい時間だった！", "夜空が綺麗だったね！", "いい雰囲気だった！", "職人さんの丁寧さを感じた！", "今日の花火は心地よかった！", "また来ようね！", "光が優しかった！", "今日の夜は特別だった！", "静かに楽しめた！", "色の広がりが良かった！", "見てて安心する花火だった！", "また誘ってね！", "今日の花火、良かったよ！"],
+          C: ["お疲れ様でした！", "次も楽しみにしてるよ！", "夜風が気持ちいいね！", "これからが楽しみだね！", "応援してるよ！", "シンプルなのもいいね！", "色彩は良かったよ！", "次はどんな花火かな！", "優しい光だったね！", "また見たいな！", "落ち着いた雰囲気が良かった！", "ゆっくり楽しめたよ！", "次はもっと華やかになるかな！", "期待してるよ！", "今日も良い夜だった！", "静かで心地よかった！", "色が綺麗だったよ！", "夜空に馴染んでたね！", "また来ようね！", "優しい時間だった！", "今日の花火、好きだったよ！", "次も楽しみにしてる！", "光が柔らかかった！", "夜空が綺麗だった！", "また誘ってね！", "今日の花火、心が落ち着いた！", "ゆったり見れたね！", "次はもっと大きく咲くかな！", "楽しみにしてるよ！", "いい夜だった！", "色の広がりが良かった！", "静かに楽しめた！", "今日の花火、癒されたよ！", "また来たいな！", "優しい光が心地よかった！", "次はもっと華やかになるね！", "期待してるよ！", "今日の夜は良かった！", "また見たいと思った！", "職人さん、ありがとう！"],
+          E: ["次も楽しみにしてるよ！", "音は良かったよ！", "これからだね！", "応援してるよ！", "夜空は広いなぁ！", "職人の卵だね！", "次こそは大きく咲かせよう！", "優しい光だったね！", "落ち着いた雰囲気が良かった！", "また見たいな！", "今日の経験が次に繋がるよ！", "ゆっくり育っていこう！", "次はもっと華やかになるね！", "楽しみにしてるよ！", "いい夜だった！", "静かで心地よかった！", "色が綺麗だったよ！", "夜空に馴染んでたね！", "また来ようね！", "優しい時間だった！", "今日の花火、好きだったよ！", "次も期待してる！", "光が柔らかかった！", "夜空が綺麗だった！", "また誘ってね！", "今日の花火、心が落ち着いた！", "ゆったり見れたね！", "次はもっと大きく咲くかな！", "楽しみにしてるよ！", "いい夜だった！", "色の広がりが良かった！", "静かに楽しめた！", "今日の花火、癒されたよ！", "また来たいな！", "優しい光が心地よかった！", "次はもっと華やかになるね！", "期待してるよ！", "今日の夜は良かった！", "また見たいと思った！", "職人さん、ありがとう！", "今日の一発、ちゃんと心に残ったよ！", "静かな夜にぴったりだった！", "次はどんな色を見せてくれるかな！", "ゆっくり楽しめる花火だった！", "今日の光、優しかったね！", "また一緒に見たいな！", "次はもっと高く上がる気がする！", "今日の花火、ほっとしたよ！", "これからの成長が楽しみ！"]
+        }
+      }
+    };
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+    let milkyWayDots = [];
+    let skyFlash = 0;
+    const spriteCache = new Map();
+
+    function initSprites(){
+      const allSymbols = ["*", "+", "･", "◆", "★", "⯍", "✦", "✺", "⬢", "✩", "✹", "✳", "✧", "✿", "❄", "✵", "❈", "❋", "✧", "✸", "✢", "⯄", "𐀏", "🟓", "☻", "❤"];
+      const allColors = ["#ffffff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700","#adff2f","#ff1493","#00ffcc","#ff4500","#00bfff","#da70d6","#7fff00","#ff00ff","#33ffaa","#ffcc33"];
+      const size = 48;
+      allSymbols.forEach(symbol => {
+        allColors.forEach(color => {
+          const sCanvas = document.createElement("canvas");
+          sCanvas.width = size; sCanvas.height = size;
+          const sCtx = sCanvas.getContext("2d");
+          sCtx.fillStyle = color; sCtx.font = `bold ${size * 0.8}px serif`;
+          sCtx.textAlign = "center"; sCtx.textBaseline = "middle";
+          sCtx.fillText(symbol, size/2, size/2);
+          spriteCache.set(`${symbol}-${color}`, sCanvas);
+        });
+      });
+    }
+
+    function initNightSky(){
+      stars = []; milkyWayDots = [];
+      for(let i=0;i<PARAMS.nightSky.starCount;i++){
+        stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height*0.72, size:Math.random()*1.5+0.25, alpha:Math.random()*0.45+0.16, twinkle:Math.random()*Math.PI*2, speed:Math.random()*0.04+0.01, blinkPower:Math.random()*0.55+0.25});
+      }
+      for(let i=0;i<PARAMS.nightSky.milkyWayDotCount;i++){
+        const t = Math.random()*2-1; const n = (Math.random()*2-1) * 0.22;
+        milkyWayDots.push({t,n, size:Math.random()*1.6+0.18, alpha:Math.random()*0.18+0.025, twinkle:Math.random()*Math.PI*2, speed:Math.random()*0.02+0.004});
+      }
+    }
+
+    function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; initNightSky(); }
+    addEventListener("resize", resize); resize();
+
+    const screens = { title: document.getElementById("title"), select: document.getElementById("select"), preparation: document.getElementById("preparation"), show: document.getElementById("show"), result: document.getElementById("result") };
+    function showScreen(name){ Object.values(screens).forEach(s => s.classList.remove("active")); screens[name].classList.add("active"); }
+
+    const levels = { color:1, spread:1, amount:1 };
+    const upgrades = { click:1, autoClick:0, time:1 };
+    let upgradePoints = 0;
+    let particles = [];
+    let rockets = [];
+    let launchQueue = [];
+    let launchTimer = 0;
+    let isPushingTime = false;
+    let countdownInterval = null;
+    let playTimerInterval = null;
+    let resultLoopInterval = null;
+    let resultReactionInterval = null;
+    let autoClickInterval = null;
+    let lastAudienceWords = [];
+    let frameCount = 0;
+    let isMainShowPlaying = false;
+    let mainShowEndStarted = false;
+    let mainShowCanEndAt = 0;
+    let finaleWaiting = false;
+
+    const startBtn = document.getElementById("startBtn");
+    const colorBtn = document.getElementById("colorBtn");
+    const spreadBtn = document.getElementById("spreadBtn");
+    const amountBtn = document.getElementById("amountBtn");
+    const againBtn = document.getElementById("againBtn");
+    const colorLv = document.getElementById("colorLv");
+    const spreadLv = document.getElementById("spreadLv");
+    const amountLv = document.getElementById("amountLv");
+    const countdownLabel = document.getElementById("countdownLabel");
+    const countdownText = document.getElementById("countdownText");
+    const timerLabel = document.getElementById("timerLabel");
+    const timerText = document.getElementById("timerText");
+    const levelButtons = document.getElementById("levelButtons");
+    const showMessage = document.getElementById("showMessage");
+    const curtain = document.getElementById("curtain");
+    const curtainText = document.getElementById("curtainText");
+    const upgradePointView = document.getElementById("upgradePointView");
+    const upgradeClickBtn = document.getElementById("upgradeClickBtn");
+    const upgradeAutoClickBtn = document.getElementById("upgradeAutoClickBtn");
+    const upgradeTimeBtn = document.getElementById("upgradeTimeBtn");
+    const craftDescription = document.getElementById("craftDescription");
+    const upgradeDescription = document.getElementById("upgradeDescription");
+    const gameSubtitle = document.getElementById("gameSubtitle");
+    const countdownTip = document.getElementById("countdownTip");
+    const craftingTip = document.getElementById("craftingTip");
+    const balanceTip = document.getElementById("balanceTip");
+
+    function initTexts(){
+      document.title = "RAPID FIREWORKS";
+      startBtn.textContent = TEXTS.buttons.start; againBtn.textContent = TEXTS.buttons.again;
+      gameSubtitle.textContent = TEXTS.subtitle; countdownTip.textContent = TEXTS.annotations.countdownTip;
+      craftingTip.textContent = TEXTS.annotations.craftingTip; balanceTip.textContent = TEXTS.annotations.balanceTip;
+      document.getElementById("colorButtonLabel").textContent = TEXTS.buttons.color;
+      document.getElementById("spreadButtonLabel").textContent = TEXTS.buttons.spread;
+      document.getElementById("amountButtonLabel").textContent = TEXTS.buttons.amount;
+      document.getElementById("resultColorLabel").textContent = TEXTS.labels.result.color;
+      document.getElementById("resultSpreadLabel").textContent = TEXTS.labels.result.spread;
+      document.getElementById("resultAmountLabel").textContent = TEXTS.labels.result.amount;
+      document.getElementById("resultFireworkLabel").textContent = TEXTS.labels.result.firework;
+      document.getElementById("resultAudienceLabel").textContent = TEXTS.labels.result.audience;
+      document.getElementById("upgradePointLabel").textContent = TEXTS.labels.upgradePoints;
+      curtainText.textContent = TEXTS.labels.showEnd;
+    }
+
+    function randomColor(){ const colors = ["#fff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700"]; return colors[Math.floor(Math.random() * colors.length)]; }
+
+    function spawnMiniFirework(x, y, big){
+      const count = big ? 35 : 15;
+      const colors = ["#ffffff", "#ffd700", "#ff4d4d", "#4da6ff", "#66ff99", "#ff66cc", "#66ffff"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for(let i=0; i<count; i++){
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * (big ? 10 : 5) + 1.5;
+        particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 50 + Math.random() * 30, maxLife: 80, text: "･", color: color, size: big ? (24 + Math.random() * 12) : (10 + Math.random() * 6), gravity: 0.18, drag: 0.94, glow: 15 });
+      }
+    }
+
+    function playButtonEffect(button, big){
+      if(!button || button.disabled) return;
+      const rect = button.getBoundingClientRect();
+      spawnMiniFirework(rect.left + rect.width / 2, rect.top + rect.height / 2, big);
+      button.classList.remove("pop"); button.classList.add("pressing");
+      setTimeout(() => { button.classList.remove("pressing"); button.classList.add("pop"); setTimeout(() => button.classList.remove("pop"), 240); }, 70);
+    }
+
+    document.addEventListener("pointerdown", e => { const button = e.target.closest("button"); if(!button || button.disabled) return; playButtonEffect(button, button.classList.contains("big-effect-btn")); });
+
+    function resetLevels(){ levels.color = 1; levels.spread = 1; levels.amount = 1; updateLevelView(); }
+    function updateLevelView(){ colorLv.textContent = levels.color; spreadLv.textContent = levels.spread; amountLv.textContent = levels.amount; }
+
+    function levelUp(key){ if(!isPushingTime) return; levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.click); updateLevelView(); }
+    function autoLevelUp(key, button){ if(!isPushingTime) return; levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.autoClick); updateLevelView(); playButtonEffect(button, false); }
+
+    function restartGame(){ resetLevels(); clearResultLoop(); clearInterval(resultReactionInterval); document.querySelectorAll(".result-reaction, .reaction").forEach(el => el.remove()); clearAutoClick(); particles = []; rockets = []; launchQueue = []; isMainShowPlaying = false; mainShowEndStarted = false; showScreen("select"); startCountdown(); }
+
+    startBtn.addEventListener("click", restartGame);
+    document.getElementById("debugMode").addEventListener("click", () => { levels.amount = 1000; levels.spread = 1000; levels.color = 1000; startMainShow(); });
+    colorBtn.addEventListener("click", () => levelUp("color")); spreadBtn.addEventListener("click", () => levelUp("spread")); amountBtn.addEventListener("click", () => levelUp("amount"));
+    setupHoldAutoClick(colorBtn, "color"); setupHoldAutoClick(spreadBtn, "spread"); setupHoldAutoClick(amountBtn, "amount");
+    againBtn.addEventListener("click", restartGame);
+    upgradeClickBtn.addEventListener("click", () => buyUpgrade("click")); upgradeAutoClickBtn.addEventListener("click", () => buyUpgrade("autoClick")); upgradeTimeBtn.addEventListener("click", () => buyUpgrade("time"));
+
+    function setupHoldAutoClick(button, key){
+      button.addEventListener("mousedown", () => startAutoClick(key, button));
+      button.addEventListener("touchstart", (e) => { e.preventDefault(); startAutoClick(key, button); }, {passive:false});
+      button.addEventListener("mouseup", clearAutoClick); button.addEventListener("mouseleave", clearAutoClick); button.addEventListener("touchend", clearAutoClick); button.addEventListener("touchcancel", clearAutoClick);
+    }
+
+    function setupDescription(button, text, areaId){
+      const area = document.getElementById(areaId);
+      button.addEventListener("mouseenter", () => { area.textContent = text; });
+      button.addEventListener("mouseleave", () => { area.textContent = ""; });
+    }
+
+    setupDescription(amountBtn, TEXTS.descriptions.crafting.amount, "craftDescription"); setupDescription(spreadBtn, TEXTS.descriptions.crafting.spread, "craftDescription"); setupDescription(colorBtn, TEXTS.descriptions.crafting.color, "craftDescription");
+    setupDescription(upgradeClickBtn, TEXTS.descriptions.upgrades.click, "upgradeDescription"); setupDescription(upgradeAutoClickBtn, TEXTS.descriptions.upgrades.autoClick, "upgradeDescription"); setupDescription(upgradeTimeBtn, TEXTS.descriptions.upgrades.time, "upgradeDescription");
+
+    function startAutoClick(key, button){ clearAutoClick(); if(!isPushingTime || upgrades.autoClick === 0) return; autoClickInterval = setInterval(() => { autoLevelUp(key, button); }, getAutoClickInterval()); }
+    function clearAutoClick(){ clearInterval(autoClickInterval); autoClickInterval = null; }
+    function getAutoClickInterval(){ if(upgrades.autoClick === 0) return 1000; return Math.max(PARAMS.autoClickMinInterval, 174 - (upgrades.autoClick - 1) * PARAMS.autoClickIntervalDecrease); }
+    function getCraftTime(){ return PARAMS.craftBaseTime + (upgrades.time - 1) * PARAMS.craftTimePerUpgrade; }
+    function getUpgradeCost(type){ return Math.ceil(Math.max(1, upgrades[type]) * PARAMS.upgradeCosts[type]); }
+    function buyUpgrade(type){ if(type === "autoClick" && upgrades.autoClick >= PARAMS.autoClickMaxLevel) return; const cost = getUpgradeCost(type); if(upgradePoints < cost) return; upgradePoints -= cost; upgrades[type]++; renderUpgradeButtons(); }
+
+    function renderUpgradeButtons(){
+      upgradePointView.textContent = upgradePoints; const clickCost = getUpgradeCost("click"); const autoCost = getUpgradeCost("autoClick"); const timeCost = getUpgradeCost("time");
+      const isAutoMax = upgrades.autoClick >= PARAMS.autoClickMaxLevel;
+      upgradeClickBtn.innerHTML = TEXTS.labels.upgrades.click + "<br>" + '<span class="upgrade-small">' + TEXTS.labels.level + upgrades.click + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + clickCost + "</span>";
+      upgradeAutoClickBtn.innerHTML = TEXTS.labels.upgrades.autoClick + "<br>" + '<span class="upgrade-small">' + (isAutoMax ? "Lv.MAX" : TEXTS.labels.level + upgrades.autoClick) + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + (isAutoMax ? "---" : autoCost) + "</span>";
+      upgradeTimeBtn.innerHTML = TEXTS.labels.upgrades.time + "<br>" + '<span class="upgrade-small">' + TEXTS.labels.level + upgrades.time + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + timeCost + "</span>";
+      upgradeClickBtn.disabled = upgradePoints < clickCost; upgradeAutoClickBtn.disabled = isAutoMax || upgradePoints < autoCost; upgradeTimeBtn.disabled = upgradePoints < timeCost;
+    }
+
+    function startCountdown(){
+      clearInterval(countdownInterval); clearInterval(playTimerInterval); isPushingTime = false; levelButtons.style.display = "none"; timerLabel.textContent = ""; timerText.textContent = ""; countdownLabel.textContent = TEXTS.labels.countdown; countdownTip.style.display = "block"; craftingTip.style.display = "none"; balanceTip.style.display = "none";
+      let count = 3; countdownText.textContent = count;
+      countdownInterval = setInterval(() => { count--; if(count > 0) countdownText.textContent = count; else if(count === 0) countdownText.textContent = "START!"; else{ clearInterval(countdownInterval); countdownLabel.textContent = ""; countdownText.textContent = ""; countdownTip.style.display = "none"; startPushingTime(); } }, 1000);
+    }
+
+    function startPushingTime(){
+      isPushingTime = true; levelButtons.style.display = "flex"; craftingTip.style.display = "block"; balanceTip.style.display = "block";
+      let timeLeft = getCraftTime(); timerLabel.textContent = TEXTS.labels.crafting; timerText.textContent = timeLeft + " 秒";
+      playTimerInterval = setInterval(() => { timeLeft--; timerText.textContent = timeLeft + " 秒"; if(timeLeft <= 0){ clearInterval(playTimerInterval); endPushingTime(); } }, 1000);
+    }
+
+    function showCenterMessage(text){ showMessage.textContent = text; showMessage.classList.remove("active"); void showMessage.offsetWidth; showMessage.classList.add("active"); setTimeout(() => showMessage.classList.remove("active"), 1600); }
+    function showEndCurtain(callback){ curtain.classList.remove("active"); void curtain.offsetWidth; curtain.classList.add("active"); setTimeout(() => { curtain.classList.remove("active"); if(callback) callback(); }, PARAMS.curtainDuration); }
+
+    function startMainShow(){
+      showScreen("show"); showCenterMessage(TEXTS.labels.launchStart);
+      setTimeout(() => { startFireworkShow(false); isMainShowPlaying = true; mainShowEndStarted = false; mainShowCanEndAt = performance.now() + PARAMS.showEndMinWait; }, 1500);
+    }
+
+    function endPushingTime(){
+      isPushingTime = false; clearAutoClick(); levelButtons.style.display = "none"; craftingTip.style.display = "none"; balanceTip.style.display = "none"; timerLabel.textContent = ""; timerText.textContent = "";
+      showCenterMessage(TEXTS.labels.preparing);
+      setTimeout(() => { startPreparationSequence(); }, 1800);
+    }
+
+    function startPreparationSequence(){
+      showScreen("preparation");
+      const items = [{ id: "Amount", val: levels.amount, label: TEXTS.labels.result.amount }, { id: "Spread", val: levels.spread, label: TEXTS.labels.result.spread }, { id: "Color", val: levels.color, label: TEXTS.labels.result.color }];
+      items.forEach(item => { const el = document.getElementById("prepItem" + item.id); el.classList.remove("active"); document.getElementById("prepVal" + item.id).textContent = "1"; document.getElementById("prepLabel" + item.id).textContent = item.label; });
+      let finishedCount = 0;
+      items.forEach((item, i) => {
+        setTimeout(() => {
+          const el = document.getElementById("prepItem" + item.id); const valEl = document.getElementById("prepVal" + item.id); el.classList.add("active");
+          let lastRank = getRank(1);
+          const target = item.val; const duration = 800; const startTime = performance.now();
+          function update(now){
+            const progress = Math.min(1, (now - startTime) / duration); const currentVal = Math.floor(1 + (target - 1) * progress); valEl.textContent = currentVal;
+            const currentRank = getRank(currentVal);
+            if(currentRank !== lastRank){ const rect = valEl.getBoundingClientRect(); spawnMiniFirework(rect.left + rect.width / 2, rect.top + rect.height / 2, true); lastRank = currentRank; }
+            valEl.parentElement.className = "prep-lv " + rankClass(currentRank);
+            if(progress < 1) requestAnimationFrame(update);
+            else { finishedCount++; if(finishedCount === 3){ setTimeout(() => { curtainText.textContent = ""; showEndCurtain(() => { curtainText.textContent = TEXTS.labels.showEnd; items.forEach(it => document.getElementById("prepItem" + it.id).classList.remove("active")); }); setTimeout(() => { startMainShow(); }, 1000); }, 1200); } }
+          }
+          requestAnimationFrame(update);
+        }, i * 1000 + 400);
+      });
+    }
+
+    function checkMainShowEnd(){
+      if(!isMainShowPlaying || mainShowEndStarted || !screens.show.classList.contains("active")) return;
+      if(performance.now() < mainShowCanEndAt) return;
+      const allFireworksFinished = launchQueue.length === 0 && rockets.length === 0 && particles.length < PARAMS.finishParticleThreshold;
+      if(!allFireworksFinished) return;
+      mainShowEndStarted = true; isMainShowPlaying = false;
+      showEndCurtain(() => { renderResult(); showScreen("result"); startResultBackgroundLoop(); });
+    }
+
+    function getRank(score){
+      const th = PARAMS.rankThresholds;
+      if(score >= th.S) return "S"; if(score >= th.A) return "A"; if(score >= th.B) return "B"; if(score >= th.C) return "C"; if(score >= th.D) return "D"; return "E";
+    }
+    function rankClass(rank){ return "rank-" + rank.toLowerCase(); }
+    function setRankText(id, rank){ const el = document.getElementById(id); el.innerHTML = '<span class="rank-letter">' + rank + '</span>' + TEXTS.labels.rankSuffix; el.className = "result-rank " + rankClass(rank); }
+    function getRankComment(rank){ const list = TEXTS.rankComments[rank] || TEXTS.rankComments.E; return list[Math.floor(Math.random() * list.length)]; }
+
+    function calcResult(){
+      const cs = levels.color, ss = levels.spread, as = levels.amount, avg = (cs+ss+as)/3;
+      const diff = Math.abs(cs-avg)+Math.abs(ss-avg)+Math.abs(as-avg);
+      const balanceRate = Math.max(0, 1 - diff / Math.max(1, avg * 2.2));
+      const balanceBonus = Math.floor(avg * balanceRate * PARAMS.balanceBonusRate);
+      const fs = Math.floor(avg + balanceBonus);
+      const randomBonus = Math.floor(Math.random() * PARAMS.audienceRandomRange) + PARAMS.audienceRandomOffset;
+      const auds = Math.max(0, Math.floor(fs * 0.75 + randomBonus));
+      const w = PARAMS.resultWeights;
+      const total = Math.floor(cs*w.color + ss*w.spread + as*w.amount + fs*w.firework + auds*w.audience);
+      return { colorScore:cs, spreadScore:ss, amountScore:as, fireworkScore:fs, audienceScore:auds, totalScore:total, colorRank:getRank(cs), spreadRank:getRank(ss), amountRank:getRank(as), fireworkRank:getRank(fs), audienceRank:getRank(auds), finalRank:getRank(total) };
+    }
+
+    function renderResult(){
+      const r = calcResult(); upgradePoints += r.totalScore;
+      document.getElementById("resultColorScore").textContent = r.colorScore; document.getElementById("resultSpreadScore").textContent = r.spreadScore; document.getElementById("resultAmountScore").textContent = r.amountScore; document.getElementById("resultFireworkScore").textContent = r.fireworkScore; document.getElementById("resultAudienceScore").textContent = r.audienceScore;
+      setRankText("resultColorRank", r.colorRank); setRankText("resultSpreadRank", r.spreadRank); setRankText("resultAmountRank", r.amountRank); setRankText("resultFireworkRank", r.fireworkRank); setRankText("resultAudienceRank", r.audienceRank);
+      document.getElementById("resultTotalScore").textContent = TEXTS.labels.totalScore + "　" + r.totalScore;
+      const fr = document.getElementById("resultFinalRank"); fr.textContent = r.finalRank; fr.className = "final-rank " + rankClass(r.finalRank);
+      document.getElementById("rankComment").textContent = getRankComment(r.finalRank);
+      lastAudienceWords = makeAudienceWords(r); startResultReactionLoop(); renderUpgradeButtons();
+    }
+
+    function makeAudienceWords(r){ if(r.finalRank === "S") return TEXTS.audience.scroll.S; if(r.finalRank === "A") return TEXTS.audience.scroll.A; if(r.finalRank === "B") return TEXTS.audience.scroll.B; if(r.finalRank === "C") return TEXTS.audience.scroll.C; return TEXTS.audience.scroll.E; }
+    function startResultReactionLoop(){ clearInterval(resultReactionInterval); resultReactionInterval = setInterval(() => { if(!screens.result.classList.contains("active")){ clearInterval(resultReactionInterval); return; } spawnResultReaction(); }, 1800); }
+    function spawnResultReaction(){ if(!lastAudienceWords.length) return; const text = lastAudienceWords[Math.floor(Math.random() * lastAudienceWords.length)]; const div = document.createElement("div"); div.className = "result-reaction"; div.textContent = text; const side = Math.random() < 0.5 ? "left" : "right"; let leftVal = side === "left" ? 5 + Math.random() * 20 : 75 + Math.random() * 20; div.style.left = leftVal + "%"; div.style.top = (10 + Math.random() * 75) + "%"; document.body.appendChild(div); setTimeout(() => div.remove(), 6000); }
+    function startResultBackgroundLoop(){ clearResultLoop(); particles = []; rockets = []; launchQueue = []; startFireworkShow(true); resultLoopInterval = setInterval(() => { if(screens.result.classList.contains("active")) startFireworkShow(true); }, 7200); }
+    function clearResultLoop(){ clearInterval(resultLoopInterval); resultLoopInterval = null; }
+
+    function getColorThemes(){
+      const lv = levels.color;
+      const pool = ["#ffffff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700","#adff2f","#ff1493","#00ffcc","#ff4500","#00bfff","#da70d6","#7fff00","#ff00ff","#33ffaa","#ffcc33"];
+      let colorCount = lv < 50 ? 2 : 3; let poolLimit = Math.min(20, 3 + Math.floor(lv / 8)); if(lv >= 100) poolLimit = 20;
+      const themes = [];
+      for(let i=0; i<10; i++){ if(i === 0){ themes.push(["#ffffff"]); continue; } const theme = []; let available = pool.slice(0, poolLimit); if(i < 5){ theme.push("#ffffff"); available = available.filter(c => c !== "#ffffff"); } const count = Math.min(available.length, colorCount - theme.length); for(let j=0; j<count; j++){ const idx = Math.floor(Math.random() * available.length); theme.push(available.splice(idx, 1)[0]); } themes.push(theme); }
+      return themes;
+    }
+
+    function createFireworkStyle(finale){
+      const themes = getColorThemes(); const colors = themes[Math.floor(Math.random() * themes.length)].slice();
+      const allSymbols = ["*", "+", "･", "◆", "★", "⯍", "✦", "✺", "⬢", "✩", "✹", "✳", "✧", "✿", "❄", "✵", "❈", "❋", "✧", "✸", "✢", "⯄", "𐀏", "🟓", "☻", "❤"];
+      let availableRange = Math.min(26, 6 + Math.floor(levels.spread / 12)); if(levels.spread >= 250) availableRange = 26;
+      const pool = allSymbols.slice(0, availableRange); const symbols = []; for(let i=0; i<4; i++){ if(pool.length === 0) break; const idx = Math.floor(Math.random() * pool.length); symbols.push(pool.splice(idx, 1)[0]); }
+      if(finale){ colors.push("#ffd700"); symbols[0] = "★"; } return { colors, symbols };
+    }
+    function chooseStyleColor(style){ if(style.colors.length === 1) return style.colors[0]; if(Math.random() < 0.15) return "#ffffff"; return style.colors[Math.floor(Math.random() * style.colors.length)]; }
+
+    function getSpreadPower(){ const lv = levels.spread, base = Math.min(canvas.width, canvas.height); if(lv < 10) return base / 50; if(lv < 50) return base / 30; if(lv < 100) return base / 10; return base / 5 + Math.min(180, (lv - 100) * 0.18); }
+    function getFireworkCount(){ const lv = levels.amount; if(lv < 10) return 1; if(lv < 50) return 3; if(lv < 100) return 10; return 20 + Math.floor((lv - 100) / 80); }
+
+    function startFireworkShow(isResultLoop){
+      rockets = []; launchQueue = []; finaleWaiting = false;
+      const count = isResultLoop ? Math.min(PARAMS.fireworks.maxResultLoopCount, getFireworkCount()) : Math.min(PARAMS.fireworks.maxMainCount, getFireworkCount());
+      const turns = Math.min(PARAMS.fireworks.maxTurns, Math.max(1, Math.ceil(count / 4)));
+      let remaining = count;
+      for(let t=0; t<turns; t++){ const perTurn = Math.ceil(remaining / (turns - t)); remaining -= perTurn; for(let i=0; i<perTurn; i++){ launchQueue.push({ time: 800 + t * 1300 + i * 260 + Math.random() * 260, finale: false, type: chooseFireworkType(), silent: isResultLoop, style: createFireworkStyle(false) }); } }
+      if(levels.amount >= 100 && !isResultLoop) finaleWaiting = true; launchTimer = 0;
+    }
+
+    function checkFinaleTrigger(){
+      if(!finaleWaiting || launchQueue.length > 0 || rockets.length > 0) return;
+      if(particles.length < 50){ finaleWaiting = false; fireRocket({ finale: true, type: "normal", silent: false, style: createFireworkStyle(true) }); showFinaleAnticipation(); }
+    }
+
+    function showFinaleAnticipation(){
+      const words = TEXTS.audience.anticipation; const count = 3 + Math.floor(Math.random() * 2);
+      for(let i=0; i<count; i++){ setTimeout(() => { const div = document.createElement("div"); div.className = "reaction"; div.textContent = words[Math.floor(Math.random() * words.length)]; div.style.left = (20 + Math.random() * 60) + "%"; div.style.bottom = (25 + Math.random() * 50) + "px"; div.style.fontSize = (20 + Math.random() * 10) + "px"; document.body.appendChild(div); setTimeout(() => div.remove(), 2500); }, i * 350 + Math.random() * 200); }
+    }
+
+    function chooseFireworkType(){ const lv = levels.amount; if(lv < 100) return "normal"; const types = ["normal"]; if(lv >= 100) types.push("willow"); if(lv >= 220) types.push("strobe"); if(lv >= 400) types.push("ring"); if(lv >= 650) types.push("heart"); return types[Math.floor(Math.random() * types.length)]; }
+
+    function fireRocket(data){
+      const x = data.finale ? canvas.width / 2 : canvas.width * (0.18 + Math.random() * 0.64);
+      const targetY = data.finale ? canvas.height * 0.28 : canvas.height * (0.18 + Math.random() * 0.32);
+      rockets.push({ x, y: canvas.height + 24, vx: data.finale ? 0 : (Math.random() - 0.5) * 0.65, vy: -6.2 - Math.random() * 1.3, targetY, finale: data.finale, type: data.type, silent:data.silent, style:data.style, trail:[] });
+    }
+
+    function explode(x, y, finale, type, silent, style, lifeOverride){
+      const spread = getSpreadPower() * (finale ? 1.85 : 1), totalCount = Math.min(PARAMS.fireworks.particleCap, PARAMS.fireworks.baseParticles + levels.spread * PARAMS.fireworks.spreadParticleFactor + (finale ? PARAMS.fireworks.finaleExtraParticles : 0));
+      skyFlash = Math.min(0.38, skyFlash + (finale ? PARAMS.fireworks.skyFlashFinale : PARAMS.fireworks.skyFlashNormal));
+      if(!silent) showAudienceReaction(finale);
+      if(finale){
+        const layers = 3, particlesPerLayer = Math.floor(totalCount / layers);
+        for(let l=0; l<layers; l++){
+          const layerSymbol = style.symbols[l % style.symbols.length], layerSpeedBase = (spread / 34) * (1.0 - l * 0.25), spokes = Math.max(6, Math.floor(particlesPerLayer / 1.5)), particlesPerSpoke = Math.ceil(particlesPerLayer / spokes), angleOffset = Math.random() * Math.PI * 2;
+          for(let s=0; s<spokes; s++){
+            const angle = angleOffset + (s / spokes) * Math.PI * 2; const currentSpokeParticles = (s === spokes - 1) ? (particlesPerLayer - (particlesPerSpoke * s)) : particlesPerSpoke;
+            for(let p=0; p<Math.max(1, currentSpokeParticles); p++){ const speed = layerSpeedBase * (0.85 + Math.random() * 0.3) + 0.35; particles.push({ x,y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 180, maxLife: 180, text: layerSymbol, color: chooseStyleColor(style), size: Math.min(34, 18 + levels.spread / 20), gravity: 0.016, drag: 0.988, glow: 18 }); }
+          }
+        }
+        for(let i=0; i<40; i++){ const s = Math.random()*0.15, a = Math.random()*Math.PI*2; particles.push({ x,y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 280, maxLife: 280, text: "✦", color: "white", size: 18, gravity: 0.003, drag: 0.999, glow: 35 }); }
+        for(let i=0; i<30; i++){ const a = (i/30)*Math.PI*2, s = 1.0; particles.push({ x,y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 220, maxLife: 220, text: "✺", color: "#ffd700", size: 12, gravity: 0.008, drag: 0.992, glow: 15 }); }
+        for(let i=0; i<20; i++){ const a = (i/20)*Math.PI*2+0.2, s = 2.2; particles.push({ x,y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 190, maxLife: 190, text: "✧", color: "#66ffff", size: 14, gravity: 0.012, drag: 0.985, glow: 20 }); }
+        for(let i=0; i<25; i++){ const s = Math.random()*4+1, a = Math.random()*Math.PI*2; particles.push({ x,y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 100+Math.random()*60, maxLife: 160, text: "✳", color: "white", size: 8, gravity: 0.02, drag: 0.97, glow: 25 }); }
+        explode(x, y, false, "strobe", silent, createFireworkStyle(false), 180);
+      } else {
+        for(let i=0; i<totalCount; i++){
+          let vx, vy, life, drag, gravity, strobe; const color = chooseStyleColor(style), symbol = style.symbols[i % style.symbols.length], baseSpeed = spread / 34;
+          if(type === "heart"){ const t = (i/totalCount)*Math.PI*2, hx = 16*Math.pow(Math.sin(t),3), hy = -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)), s = baseSpeed*0.18; vx = hx*s; vy = hy*s; life = 140; drag = 0.985; gravity = 0.015; }
+          else if(type === "ring"){ const a = (i/totalCount)*Math.PI*2, s = baseSpeed*1.1; vx = Math.cos(a)*s; vy = Math.sin(a)*s; life = 130; drag = 0.99; gravity = 0.018; }
+          else if(type === "willow"){ const a = Math.random()*Math.PI*2, s = Math.random()*baseSpeed*0.8+0.45; vx = Math.cos(a)*s; vy = Math.sin(a)*s; life = 180; drag = 0.993; gravity = 0.038; }
+          else if(type === "strobe"){ const a = Math.random()*Math.PI*2, s = Math.random()*baseSpeed+0.35; vx = Math.cos(a)*s; vy = Math.sin(a)*s; life = 140; drag = 0.987; gravity = 0.018; strobe = 5 + Math.random()*15; }
+          else { const a = Math.random()*Math.PI*2, s = Math.random()*baseSpeed+0.35; vx = Math.cos(a)*s; vy = Math.sin(a)*s; life = 118; drag = 0.987; gravity = 0.018; }
+          if(lifeOverride) life = lifeOverride;
+          particles.push({ x, y, vx, vy, life, maxLife: life, text: symbol, color: color, size: Math.min(34, 9 + levels.spread / 22), gravity, drag, glow: 12, strobe });
+        }
+      }
+      const sparkCount = finale ? 50 : 15;
+      for(let i=0; i<sparkCount; i++){ const a = Math.random()*Math.PI*2, s = Math.random()*spread/50+0.3; particles.push({ x,y,vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 60+Math.random()*40, maxLife: 100, text: "･", color: "white", size: 6, gravity: 0.015, drag: 0.98, glow: 15 }); }
+      if(type === "double") setTimeout(() => explode(x, y, false, "ring", silent, createFireworkStyle(false)), 520);
+    }
+
+    function showAudienceReaction(finale){
+      const score = levels.color + levels.spread + levels.amount;
+      let words = score >= 250 ? TEXTS.audience.good : (score < 60 ? TEXTS.audience.low : TEXTS.audience.normal);
+      if(finale) words = TEXTS.audience.finale;
+      const count = finale ? 16 : Math.min(4, Math.max(1, Math.floor(score / 120) + 1));
+      for(let i=0;i<count;i++){ const delay = finale ? i * 140 : i * 220; setTimeout(() => { const div = document.createElement("div"); div.className = "reaction"; div.textContent = words[Math.floor(Math.random() * words.length)]; div.style.left = (20 + Math.random() * 60) + "%"; div.style.bottom = (25 + Math.random() * 50) + "px"; div.style.fontSize = (finale ? 20 + Math.random() * 16 : 18 + Math.random() * 14) + "px"; document.body.appendChild(div); setTimeout(() => div.remove(), 3200); }, delay); }
+    }
+
+    function drawNightSky(){
+      const g = ctx.createLinearGradient(0,0,0,canvas.height); g.addColorStop(0,"#00020a"); g.addColorStop(0.35,"#010817"); g.addColorStop(0.68,"#020511"); g.addColorStop(1,"#000000"); ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.save(); ctx.translate(canvas.width*0.56, canvas.height*0.2); ctx.rotate(-0.32);
+      const mw = ctx.createRadialGradient(0,0,10,0,0,canvas.width*0.58); mw.addColorStop(0,"rgba(170,195,255,0.10)"); mw.addColorStop(0.38,"rgba(90,120,190,0.07)"); mw.addColorStop(1,"rgba(80,110,180,0)"); ctx.fillStyle = mw; ctx.beginPath(); ctx.ellipse(0,0,canvas.width*0.58,canvas.height*0.115,0,0,Math.PI*2); ctx.fill();
+      for(const d of milkyWayDots){ d.twinkle += d.speed; const x = d.t * canvas.width * 0.53, y = d.n * canvas.height, pulse = 0.65 + Math.sin(d.twinkle) * 0.35; ctx.globalAlpha = d.alpha * pulse; ctx.fillStyle = "rgba(220,235,255,1)"; ctx.beginPath(); ctx.arc(x,y,d.size,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+      for(const s of stars){ s.twinkle += s.speed; const blink = Math.pow((Math.sin(s.twinkle) + 1) / 2, 3), alpha = s.alpha + blink * s.blinkPower; ctx.globalAlpha = Math.max(0.08, Math.min(1, alpha)); ctx.fillStyle = "white"; ctx.shadowColor = "white"; ctx.shadowBlur = blink > 0.82 ? 8 : 0; ctx.beginPath(); ctx.arc(s.x,s.y,s.size + blink * 0.45,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.globalAlpha = 1;
+      if(skyFlash > 0.002){ const flash = ctx.createRadialGradient(canvas.width/2, canvas.height*0.35, 10, canvas.width/2, canvas.height*0.35, canvas.width*0.75); flash.addColorStop(0, "rgba(180,210,255," + skyFlash + ")"); flash.addColorStop(0.45, "rgba(120,160,255," + (skyFlash * 0.45) + ")"); flash.addColorStop(1, "rgba(120,160,255,0)"); ctx.fillStyle = flash; ctx.fillRect(0,0,canvas.width,canvas.height); skyFlash *= 0.90; } else { skyFlash = 0; }
+    }
+
+    function draw(){
+      frameCount++; drawNightSky(); ctx.fillStyle = "rgba(0,0,0,0.075)"; ctx.fillRect(0,0,canvas.width,canvas.height); launchTimer += 16;
+      for(let i=launchQueue.length-1;i>=0;i--){ if(launchTimer >= launchQueue[i].time){ fireRocket(launchQueue[i]); launchQueue.splice(i,1); } }
+      for(let i=rockets.length-1;i>=0;i--){
+        const r = rockets[i]; r.trail.push({x:r.x,y:r.y}); if(r.trail.length > 20) r.trail.shift(); r.x += r.vx; r.y += r.vy; r.vy += 0.035;
+        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.beginPath(); for(let t=0;t<r.trail.length;t++){ const p = r.trail[t]; if(t === 0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); } ctx.stroke(); ctx.restore();
+        if(r.y <= r.targetY || r.vy >= -0.2){ if(r.finale) explode(canvas.width / 2, r.y, true, r.type, r.silent, r.style); else explode(r.x, r.y, false, r.type, r.silent, r.style); rockets.splice(i,1); }
+      }
+      for(let i=particles.length-1; i>=0; i--){ const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= p.drag; p.vy *= p.drag; p.life--; if(p.life <= 0) particles.splice(i,1); }
+      const maxTotalParticles = 30000; if(particles.length > maxTotalParticles){ particles.splice(0, particles.length - maxTotalParticles); }
+      const maxDrawCount = 20000, startIdx = Math.max(0, particles.length - maxDrawCount);
+      for(let i=particles.length-1; i>=startIdx; i--){
+        const p = particles[i], sprite = spriteCache.get(`${p.text}-${p.color}`); if(!sprite) continue;
+        let alpha = p.life / p.maxLife; if(p.strobe){ const s = Math.sin(frameCount / p.strobe * Math.PI * 2); if(s < 0) alpha = 0; }
+        const drawSize = p.size; ctx.globalAlpha = alpha; ctx.drawImage(sprite, p.x - drawSize/2, p.y - drawSize/2, drawSize, drawSize);
+      }
+      ctx.globalAlpha = 1; checkFinaleTrigger(); checkMainShowEnd(); requestAnimationFrame(draw);
+    }
+
+    initTexts(); initSprites(); updateLevelView(); draw();
+  </script>
+</body>
+
+</html>

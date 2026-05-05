@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAPID FIREWORKS</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+
+  <canvas id="canvas"></canvas>
+  <div id="showMessage" class="show-message"></div>
+  <div id="curtain" class="curtain">
+    <div class="curtain-text" id="curtainText"></div>
+  </div>
+
+  <div id="title" class="screen active">
+    <div class="center">
+      <div class="panel title-panel">
+        <h1 class="game-title">
+          <div><span class="big-letter">R</span><span class="word">APID</span></div>
+          <div class="second"><span class="big-letter">F</span><span class="word">IREWORKS</span></div>
+        </h1>
+        <h2 class="game-subtitle" id="gameSubtitle"></h2>
+        <button id="startBtn" class="start-prompt-btn"></button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div id="debugMenu" class="debug-menu">
+    <div class="debug-label">debug menu</div>
+    <div class="debug-row db-row-main">
+      <span class="db-link-label">show start</span>
+      <span class="db-link db-start-lv" data-lv="100">Lv100</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="300">Lv300</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="500">Lv500</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="750">Lv750</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="1000">Lv1000</span>
+      <span class="db-sep">|</span>
+      <span class="db-link" id="dbSceneResult">result</span>
+    </div>
+    <div class="debug-row db-row-main">
+      <span class="db-link db-fire" data-type="normal">normal</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="willow">willow</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="cluster">cluster</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="willowLine">willowLine</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="strobe">strobe</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring">ring</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring2">ring2</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring3">ring3</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="heart">heart</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="finale">finale</span>
+    </div>
+    <div class="debug-row db-row-main">
+      <span class="db-link db-fire" data-type="clusterRing">clusterRing</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterRing2">clusterRing2</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterRing3">clusterRing3</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterStrobe">clusterStrobe</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterHeart">clusterHeart</span>
+    </div>
+    <div class="debug-row db-row-global" style="display:none">
+      <span class="db-link" id="dbGotoTitle">goto title</span>
+    </div>
+  </div>
+
+  <div id="select" class="screen">
+    <div id="countdownLabel"></div>
+    <div id="countdownText"></div>
+    <div id="countdownTip" class="annotation-text"></div>
+    <div id="timerLabel"></div>
+    <div id="timerText"></div>
+    <div id="craftingTip" class="annotation-text"></div>
+
+    <div class="level-buttons" id="levelButtons">
+      <button class="level-btn craft-btn" id="amountBtn">
+        <span id="amountButtonLabel"></span>
+        <div class="stat">Lv.<span id="amountLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="spreadBtn">
+        <span id="spreadButtonLabel"></span>
+        <div class="stat">Lv.<span id="spreadLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="colorBtn">
+        <span id="colorButtonLabel"></span>
+        <div class="stat">Lv.<span id="colorLv">1</span></div>
+      </button>
+    </div>
+    <div id="craftDescription" class="description-area"></div>
+    <div id="balanceTip" class="annotation-text"></div>
+  </div>
+
+  <div id="preparation" class="screen">
+    <div class="center">
+      <div class="prep-list" id="prepList">
+        <div class="prep-item" id="prepItemAmount"><span class="prep-label" id="prepLabelAmount">玉数</span> <span class="prep-lv">Lv.<span id="prepValAmount">1</span></span></div>
+        <div class="prep-item" id="prepItemSpread"><span class="prep-label" id="prepLabelSpread">拡散</span> <span class="prep-lv">Lv.<span id="prepValSpread">1</span></span></div>
+        <div class="prep-item" id="prepItemColor"><span class="prep-label" id="prepLabelColor">色彩</span> <span class="prep-lv">Lv.<span id="prepValColor">1</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="show" class="screen"></div>
+
+  <div id="result" class="screen">
+    <div class="center">
+      <div class="result-frame">
+        <table class="result-table">
+          <tr>
+            <td class="result-name" id="resultAmountLabel"></td>
+            <td class="result-score" id="resultAmountScore"></td>
+            <td class="result-rank" id="resultAmountRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultSpreadLabel"></td>
+            <td class="result-score" id="resultSpreadScore"></td>
+            <td class="result-rank" id="resultSpreadRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultColorLabel"></td>
+            <td class="result-score" id="resultColorScore"></td>
+            <td class="result-rank" id="resultColorRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultFireworkLabel"></td>
+            <td class="result-score" id="resultFireworkScore"></td>
+            <td class="result-rank" id="resultFireworkRank"></td>
+          </tr>
+          <tr>
+            <td class="result-name" id="resultAudienceLabel"></td>
+            <td class="result-score" id="resultAudienceScore"></td>
+            <td class="result-rank" id="resultAudienceRank"></td>
+          </tr>
+        </table>
+
+        <div class="total-score" id="resultTotalScore"></div>
+        <div class="final-rank" id="resultFinalRank"></div>
+        <div class="rank-comment" id="rankComment"></div>
+
+        <div class="upgrade-line"></div>
+
+        <div class="upgrade-points"><span id="upgradePointLabel"></span>　<span id="upgradePointView">0</span></div>
+
+        <div class="upgrade-buttons">
+          <button class="upgrade-btn" id="upgradeClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeAutoClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeTimeBtn"></button>
+        </div>
+
+        <div id="upgradeDescription" class="description-area"></div>
+
+        <button class="retry-btn big-effect-btn" id="againBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="params.js"></script>
+  <script src="texts.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>花火職人ミニゲーム</title>
+<style>
+body{margin:0;background:#000;color:white;font-family:sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0}
+.screen{display:none;position:fixed;inset:0;z-index:2}
+.screen.active{display:block}
+.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+.panel{background:rgba(0,0,0,.75);padding:24px;border-radius:16px}
+button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none}
+.level-buttons{
+  position:absolute;
+  top:66%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  display:flex;
+  gap:18px;
+}
+.level-btn{
+  width:150px;
+  height:90px;
+  font-weight:bold;
+}
+.launch-area{
+  position:absolute;
+  top:82%;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+}
+.stat{font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="title" class="screen active">
+  <div class="center">
+    <div class="panel">
+      <h1>花火職人</h1>
+      <p>火薬を鍛えて花火を打ち上げよう</p>
+      <button id="startBtn">はじめる</button>
+    </div>
+  </div>
+</div>
+
+<div id="select" class="screen">
+  <div class="level-buttons">
+    <button class="level-btn" id="colorBtn">
+      色彩
+      <div class="stat">Lv.<span id="colorLv">1</span></div>
+    </button>
+    <button class="level-btn" id="spreadBtn">
+      拡散
+      <div class="stat">Lv.<span id="spreadLv">1</span></div>
+    </button>
+    <button class="level-btn" id="amountBtn">
+      玉数
+      <div class="stat">Lv.<span id="amountLv">1</span></div>
+    </button>
+  </div>
+
+  <div class="launch-area">
+    <button id="launchBtn">打ち上げる</button>
+    <p>ボタン連打でLvアップ。上限1000。</p>
+  </div>
+</div>
+
+<div id="result" class="screen">
+  <div class="center">
+    <div class="panel">
+      <h2>リザルト</h2>
+      <p id="reactionText"></p>
+      <p id="scoreText"></p>
+      <button id="againBtn">もう一度強化する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+addEventListener("resize", resize);
+resize();
+
+const screens = {
+  title: document.getElementById("title"),
+  select: document.getElementById("select"),
+  result: document.getElementById("result")
+};
+
+function showScreen(name){
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+
+const levels = {
+  color: 1,
+  spread: 1,
+  amount: 1
+};
+
+const MAX_LEVEL = 1000;
+let particles = [];
+let rockets = [];
+let launchQueue = [];
+let launchTimer = 0;
+let finaleReserved = false;
+
+function updateLevelView(){
+  colorLv.textContent = levels.color;
+  spreadLv.textContent = levels.spread;
+  amountLv.textContent = levels.amount;
+}
+
+function levelUp(key){
+  levels[key] = Math.min(MAX_LEVEL, levels[key] + 1);
+  updateLevelView();
+}
+
+startBtn.addEventListener("click", () => showScreen("select"));
+colorBtn.addEventListener("click", () => levelUp("color"));
+spreadBtn.addEventListener("click", () => levelUp("spread"));
+amountBtn.addEventListener("click", () => levelUp("amount"));
+againBtn.addEventListener("click", () => showScreen("select"));
+
+launchBtn.addEventListener("click", () => {
+  showScreen("title"); // 空画面代わり（ボタン全部消える）
+  startFireworkShow();
+
+  const score = levels.color * 3 + levels.spread * 3 + levels.amount * 3;
+  setTimeout(() => {
+    let reaction = "ざわざわ……";
+    if(score > 900) reaction = "たまやー！ 夜空が祭りだ！";
+    else if(score > 300) reaction = "おおー！ すごい花火！";
+    else if(score > 80) reaction = "パチパチパチ！";
+    reactionText.textContent = reaction;
+    scoreText.textContent = "スコア: " + score;
+    showScreen("result");
+  }, getShowDuration());
+});
+
+function getColorPalette(){
+  const lv = levels.color;
+
+  const palettes = [
+    ["white"],
+    ["white","#ff3333"],
+    ["white","#ff3333","#3399ff"],
+    ["white","#ff3333","#3399ff","#ffff66"],
+    ["#ff3333","#3399ff","#ffff66","#66ff99"],
+    ["#ff3333","#3399ff","#ffff66","#66ff99","#ff66ff"],
+    ["#ff6666","#66ccff","#ffff99","#99ff99","#ff99ff","#ffaa33"],
+    ["#ff4444","#44aaff","#ffee55","#55ff88","#dd77ff","#ffffff"],
+    ["#ff2255","#22ccff","#ffee00","#44ff44","#cc44ff","#ff9922"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ffffff"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffffff"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700","#00ffff"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700","#00ffff","#ff1493"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700","#00ffff","#ff1493","#7fff00"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700","#00ffff","#ff1493","#7fff00","#ff4500"],
+    ["#ff0044","#00ccff","#ffff00","#00ff99","#cc66ff","#ff8800","#ffcccc","#ccffcc","#ccccff","#ffd700","#00ffff","#ff1493","#7fff00","#ff4500","#adff2f"]
+  ];
+
+  let index = Math.min(19, Math.floor(lv / 50));
+  if(lv < 10) index = 0;
+  else if(lv < 50) index = 1;
+  else if(lv < 100) index = 3;
+
+  return palettes[index];
+}
+
+function chooseColor(){
+  const lv = levels.color;
+  const palette = getColorPalette();
+
+  if(lv < 10) return "white";
+  if(lv < 50) return Math.random() < 0.15 ? palette[1] : "white";
+  if(lv < 100) return Math.random() < 0.33 ? palette[Math.floor(Math.random()*palette.length)] : "white";
+  return palette[Math.floor(Math.random()*palette.length)];
+}
+
+function getSpreadPower(){
+  const lv = levels.spread;
+  const base = Math.min(canvas.width, canvas.height);
+
+  if(lv < 10) return base / 50;
+  if(lv < 50) return base / 30;
+  if(lv < 100) return base / 10;
+  return base / 5 + Math.min(180, (lv - 100) * 0.18);
+}
+
+function getSymbols(){
+  const lv = levels.spread;
+  if(lv < 10) return ["*","+"];
+  if(lv < 50) return ["*","+","o"];
+  if(lv < 100) return ["*","+","o","◇","★"];
+  if(lv < 300) return ["*","+","o","◇","★","✦","･"];
+  if(lv < 600) return ["*","+","o","◇","★","✦","･","◎","◆"];
+  return ["*","+","o","◇","★","✦","･","◎","◆","✺","✹","✷"];
+}
+
+function getFireworkCount(){
+  const lv = levels.amount;
+  if(lv < 10) return 1;
+  if(lv < 50) return 3;
+  if(lv < 100) return 10;
+  return 20 + Math.floor((lv - 100) / 80);
+}
+
+function getShowDuration(){
+  if(levels.amount < 10) return 2500;
+  if(levels.amount < 50) return 4500;
+  if(levels.amount < 100) return 6500;
+  return 9000;
+}
+
+function startFireworkShow(){
+  rockets = [];
+  particles = [];
+  launchQueue = [];
+  finaleReserved = levels.amount >= 100;
+
+  const count = Math.min(35, getFireworkCount());
+  const turns = Math.min(5, Math.max(1, Math.ceil(count / 4)));
+
+  let remaining = count;
+  for(let t=0; t<turns; t++){
+    const perTurn = Math.ceil(remaining / (turns - t));
+    remaining -= perTurn;
+
+    for(let i=0; i<perTurn; i++){
+      launchQueue.push({
+        time: t * 850 + i * 140 + Math.random() * 180,
+        finale: false,
+        type: chooseFireworkType()
+      });
+    }
+  }
+
+  if(finaleReserved){
+    launchQueue.push({
+      time: turns * 900 + 900,
+      finale: true,
+      type: "normal"
+    });
+  }
+
+  launchTimer = 0;
+}
+
+function chooseFireworkType(){
+  if(levels.amount < 120) return "normal";
+
+  const types = ["normal"];
+  if(levels.amount >= 120) types.push("willow");
+  if(levels.amount >= 250) types.push("ring");
+  if(levels.amount >= 500) types.push("double");
+  return types[Math.floor(Math.random() * types.length)];
+}
+
+function fireRocket(data){
+  const x = data.finale
+  ? canvas.width / 2
+  : canvas.width * (0.2 + Math.random() * 0.6);
+  const targetY = canvas.height * (0.18 + Math.random() * 0.28);
+
+  rockets.push({
+    x,
+    y: canvas.height + 20,
+    vx: (Math.random() - 0.5) * 1.2,
+    vy: -9 - Math.random() * 2.5,
+    targetY,
+    finale: data.finale,
+    type: data.type
+  });
+}
+
+function explode(x, y, finale, type){
+  const spread = getSpreadPower() * (finale ? 1.8 : 1);
+  const symbols = getSymbols();
+  const count = Math.min(650, 35 + levels.spread * 2 + (finale ? 220 : 0));
+
+  for(let i=0; i<count; i++){
+    const angle = Math.random() * Math.PI * 2;
+    let speed = Math.random() * spread / 22 + 0.5;
+    let gravity = 0.035;
+
+    if(type === "ring"){
+      speed = spread / 28;
+    }
+
+    if(type === "willow"){
+      gravity = 0.075;
+      speed = Math.random() * spread / 30 + 0.8;
+    }
+
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: type === "willow" ? 130 : 80,
+      text: symbols[Math.floor(Math.random() * symbols.length)],
+      color: chooseColor(),
+      size: Math.min(34, 10 + levels.spread / 18 + (finale ? 10 : 0)),
+      gravity
+    });
+  }
+
+  if(type === "double"){
+    setTimeout(() => explode(x, y, false, "ring"), 260);
+  }
+}
+
+function draw(){
+  ctx.fillStyle = "rgba(0,0,0,0.23)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  launchTimer += 16;
+  for(let i=launchQueue.length-1;i>=0;i--){
+    if(launchTimer >= launchQueue[i].time){
+      fireRocket(launchQueue[i]);
+      launchQueue.splice(i,1);
+    }
+  }
+
+  for(let i=rockets.length-1;i>=0;i--){
+    const r = rockets[i];
+    r.x += r.vx;
+    r.y += r.vy;
+    r.vy += 0.07;
+
+    ctx.fillStyle = "white";
+    ctx.fillText("｜", r.x, r.y);
+
+    if(r.y <= r.targetY || r.vy >= 0){
+      explode(r.x, r.y, r.finale, r.type);
+      rockets.splice(i,1);
+    }
+  }
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.vx *= 0.99;
+    p.vy *= 0.99;
+    p.life--;
+
+    ctx.globalAlpha = Math.max(0, p.life / 80);
+    ctx.fillStyle = p.color;
+    ctx.font = p.size + "px serif";
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.globalAlpha = 1;
+
+    if(p.life <= 0) particles.splice(i,1);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+updateLevelView();
+draw();
+</script>
+
+</body>
+</html>

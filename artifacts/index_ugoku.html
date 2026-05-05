@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>花火ゲーム 完成版+</title>
+<style>
+body { margin:0; background:black; color:white; font-family:sans-serif; overflow:hidden; text-align:center;}
+canvas { position:absolute; top:0; left:0; }
+
+.center {
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+}
+
+.bottomUI {
+  position:absolute;
+  top:70%; left:50%;
+  transform:translate(-50%,-50%);
+}
+
+button {
+  font-size:24px;
+  padding:15px 25px;
+  margin:10px;
+}
+
+.big { font-size:80px; }
+
+.hidden { display:none; }
+
+#voices {
+  position:absolute;
+  bottom:20px;
+  width:100%;
+  font-size:24px;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="start" class="center">
+  <button onclick="startGame()">スタート</button>
+</div>
+
+<div id="gameUI" class="bottomUI hidden">
+  <button onclick="inc('color')">色彩<br><span id="colorVal">0</span></button>
+  <button onclick="inc('size')">大きさ<br><span id="sizeVal">0</span></button>
+  <button onclick="inc('amount')">花の量<br><span id="amountVal">0</span></button>
+</div>
+
+<div id="count" class="center big hidden"></div>
+<div id="message" class="center big hidden"></div>
+<div id="voices"></div>
+<div id="result" class="center hidden"></div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let scene="start";
+let stats={color:0,size:0,amount:0};
+
+let particles=[];
+let rockets=[];
+
+// ===== 観客ボイス =====
+function shout(text){
+  const el=document.createElement("div");
+  el.textContent=text;
+  document.getElementById("voices").appendChild(el);
+
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ===== 花火 =====
+function launchFromStats(){
+  let power = stats.amount*5+50;
+  let spread = stats.size*0.3+2;
+  let hueBase = stats.color*20;
+
+  let shots = 6; // 分割打ち上げ
+  let i=0;
+
+  let interval=setInterval(()=>{
+    rockets.push({
+      x:canvas.width/2+(Math.random()-0.5)*300,
+      y:canvas.height,
+      vx:(Math.random()-0.5)*2,
+      vy:-10-Math.random()*2,
+      power,spread,hueBase
+    });
+
+    shout(randomVoice());
+
+    i++;
+    if(i>=shots) clearInterval(interval);
+  },500);
+}
+
+function explode(x,y,power,spread,hueBase){
+  for(let i=0;i<power;i++){
+    let a=Math.random()*Math.PI*2;
+    let s=Math.random()*spread+1;
+
+    particles.push({
+      x,y,
+      vx:Math.cos(a)*s,
+      vy:Math.sin(a)*s,
+      life:80,
+      hue:hueBase+Math.random()*40
+    });
+  }
+}
+
+function randomVoice(){
+  const good=["たまやー！","おおー！","パチパチ！"];
+  const bad=["ざわざわ…","えー…"];
+
+  let score = stats.color+stats.size+stats.amount;
+
+  return score>20
+    ? good[Math.floor(Math.random()*good.length)]
+    : bad[Math.floor(Math.random()*bad.length)];
+}
+
+// ===== 入力 =====
+function inc(type){
+  if(scene!=="input") return;
+  stats[type]++;
+  document.getElementById(type+"Val").textContent=stats[type];
+}
+
+// ===== シーン =====
+function startGame(){
+  scene="count";
+  document.getElementById("start").classList.add("hidden");
+
+  let count=3;
+  let el=document.getElementById("count");
+  el.classList.remove("hidden");
+
+  let timer=setInterval(()=>{
+    el.textContent=count;
+    count--;
+
+    if(count<0){
+      clearInterval(timer);
+      el.classList.add("hidden");
+      startInput();
+    }
+  },1000);
+}
+
+function startInput(){
+  scene="input";
+  document.getElementById("gameUI").classList.remove("hidden");
+
+  let time=10;
+  let el=document.getElementById("count");
+  el.classList.remove("hidden");
+
+  let timer=setInterval(()=>{
+    el.textContent=time;
+    time--;
+
+    if(time<0){
+      clearInterval(timer);
+      document.getElementById("gameUI").classList.add("hidden");
+      el.classList.add("hidden");
+      startFire();
+    }
+  },1000);
+}
+
+function startFire(){
+  scene="fire";
+
+  let msg=document.getElementById("message");
+  msg.textContent="準備完了！";
+  msg.classList.remove("hidden");
+
+  setTimeout(()=>{
+    msg.classList.add("hidden");
+
+    // ブラックアウト演出
+    ctx.fillStyle="black";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    launchFromStats();
+
+    setTimeout(showResult,6000);
+  },1000);
+}
+
+function showResult(){
+  scene="result";
+
+  let score = stats.color+stats.size+stats.amount;
+
+  document.getElementById("result").innerHTML=
+    "<h1>結果</h1><p>スコア："+score+"</p>";
+
+  document.getElementById("result").classList.remove("hidden");
+}
+
+// ===== 更新 =====
+function update(){
+  ctx.fillStyle="rgba(0,0,0,0.2)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // ロケット
+  for(let i=rockets.length-1;i>=0;i--){
+    let r=rockets[i];
+
+    r.x+=r.vx;
+    r.y+=r.vy;
+    r.vy+=0.15;
+
+    ctx.fillStyle="white";
+    ctx.fillText("・",r.x,r.y);
+
+    if(r.vy>-1 && Math.random()<0.1){
+      explode(r.x,r.y,r.power,r.spread,r.hueBase);
+      rockets.splice(i,1);
+    }
+  }
+
+  // パーティクル
+  particles=particles.filter(p=>p.life>0);
+
+  for(let p of particles){
+    p.x+=p.vx;
+    p.y+=p.vy;
+    p.vy+=0.05;
+    p.life--;
+
+    let hue=p.hue+(80-p.life);
+    ctx.fillStyle=`hsl(${hue},100%,60%)`;
+
+    ctx.globalAlpha=p.life/80;
+    ctx.fillText("★",p.x,p.y);
+  }
+
+  ctx.globalAlpha=1;
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>

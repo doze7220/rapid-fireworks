@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAPID FIREWORKS v1.10</title>
+  <style>
+    body{margin:0;background:#000;color:white;font-family:sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;touch-action:manipulation}
+    canvas{position:fixed;inset:0}
+    .screen{display:none;position:fixed;inset:0;z-index:2}
+    .screen.active{display:block}
+    .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+    .title-panel{background:none;padding:0;width:100%}
+    .game-title{margin:0 0 10px;font-weight:900;letter-spacing:.15em;line-height:.9;text-shadow:0 0 20px #fff,0 0 40px #4da6ff,0 0 60px #ff66cc}
+    .game-title .big-letter{font-size:140px;color:#ffd700}
+    .game-title .word{font-size:80px}
+    .game-title .second{margin-top:10px}
+    .game-subtitle{font-size:28px;margin:0 0 60px;color:#fff;text-shadow:0 0 10px #000,0 0 20px #fff;letter-spacing:.1em;font-weight:bold}
+    .start-prompt-btn{background:none;border:none;color:#fff;font-size:32px;font-weight:900;letter-spacing:.2em;text-shadow:0 0 15px #4da6ff,0 0 30px #ff66cc;animation:pulsePrompt 1.8s ease-in-out infinite;cursor:pointer;padding:20px 40px}
+    @keyframes pulsePrompt{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+    button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none;transition:transform .08s ease,filter .12s ease}
+    button.pressing{transform:scale(.92)}
+    button.pop{animation:buttonPop .22s ease-out}
+    @keyframes buttonPop{0%{transform:scale(.92)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+    .level-buttons{position:absolute;top:66%;left:50%;transform:translate(-50%,-50%);display:none;gap:18px}
+    .level-btn{width:150px;height:90px;font-weight:bold}
+    .stat{font-size:14px;margin-top:6px}
+    #countdownLabel, #timerLabel{position:absolute;top:32%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold}
+    #countdownText, #timerText{position:absolute;top:40%;left:50%;transform:translateX(-50%);font-size:72px;font-weight:bold}
+    .annotation-text{position:absolute;left:0;width:100%;text-align:center;font-size:22px;font-weight:bold;color:#ffd700;text-shadow:0 0 10px #000;display:none}
+    #countdownTip{top:calc(66% - 45px - 50px)}
+    #craftingTip{top:calc(66% - 45px - 50px);color:#66ff99}
+    #balanceTip{display:none}
+    .show-message{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700;pointer-events:none}
+    .show-message.active{display:flex;animation:showMessageFade 1.5s ease-out forwards}
+    @keyframes showMessageFade{0%{opacity:0;transform:scale(.96)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+    .curtain{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+    .curtain.active{display:flex;animation:curtainEnd 3s ease-in-out forwards}
+    .curtain-text{font-size:48px;font-weight:900;letter-spacing:.18em;color:white;text-shadow:0 0 16px #fff,0 0 28px #ffd700}
+    @keyframes curtainEnd{0%{opacity:0}22%{opacity:1}72%{opacity:1}100%{opacity:0}}
+    .preparation{padding:60px}
+    .prep-list{display:flex;flex-direction:column;gap:40px;align-items:flex-start}
+    .prep-item{font-size:62px;font-weight:900;opacity:0;transform:translateX(-40px);transition:all .4s cubic-bezier(.18,.89,.32,1.28);letter-spacing:.05em}
+    .prep-item.active{opacity:1;transform:translateX(0)}
+    .prep-label{color:#aaa;margin-right:24px;font-size:.85em}
+    .prep-lv{font-family:monospace;text-shadow:0 0 20px rgba(255,255,255,.2)}
+    .rank-s{color:#ffd700;text-shadow:0 0 15px #fff,0 0 30px #ffd700}
+    .rank-a{color:#ff4d4d;text-shadow:0 0 15px #ff4d4d}
+    .rank-b{color:#4da6ff;text-shadow:0 0 15px #4da6ff}
+    .rank-c{color:#66ff99;text-shadow:0 0 15px #66ff99}
+    .rank-d{color:#fff}
+    .rank-e{color:#888}
+    .reaction{position:fixed;bottom:40px;left:50%;z-index:5;font-size:24px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #ffd700;animation:floatReaction 3s ease-out forwards;pointer-events:none;white-space:nowrap}
+    @keyframes floatReaction{0%{opacity:0;transform:translate(-50%,42px) scale(.9)}16%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(1.15)}}
+    .mini-particle{position:fixed;z-index:20;pointer-events:none;font-weight:900;text-shadow:0 0 8px currentColor;animation:miniParticle .55s ease-out forwards}
+    @keyframes miniParticle{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+    .result-reaction{position:fixed;z-index:5;font-size:22px;font-weight:bold;color:white;text-shadow:0 0 8px #000,0 0 12px #4da6ff;animation:resultReaction 6s ease-out forwards;pointer-events:none;white-space:nowrap}
+    @keyframes resultReaction{0%{opacity:0;transform:translateY(20px)}15%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+    .result-frame{width:min(760px,92vw);padding:14px 34px 18px;border:3px solid rgba(255,255,255,.85);border-radius:22px;background:rgba(0,0,0,.78);box-shadow:0 0 28px rgba(255,255,255,.25),inset 0 0 20px rgba(255,255,255,.08)}
+    .result-table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:21px}
+    .result-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.18)}
+    .result-name{text-align:left;color:#ddd;width:38%}
+    .result-score{text-align:center;font-weight:bold;width:24%}
+    .result-rank{text-align:left;font-weight:bold;width:38%}
+    .rank-letter{font-size:1.28em;font-weight:900;margin-right:2px}
+    .total-score{margin-top:8px;font-size:26px;font-weight:bold}
+    .final-rank{font-size:72px;font-weight:900;line-height:1;text-shadow:0 0 18px currentColor}
+    .rank-comment{margin-top:4px;font-size:19px;font-weight:bold;color:#fff;text-shadow:0 0 8px #000}
+    .rank-s{color:#ffd700}.rank-a{color:#ff66ff}.rank-b{color:#66ccff}.rank-c{color:#66ff99}.rank-d{color:#ccc}.rank-e{color:#888}
+    .upgrade-line{margin:10px auto 8px;height:2px;width:92%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+    .upgrade-points{font-size:19px;font-weight:bold;margin-bottom:6px;color:#ffd700}
+    .upgrade-buttons{display:flex;justify-content:center;gap:12px;margin-bottom:0}
+    .upgrade-btn{width:180px;min-height:70px;padding:8px 12px;background:linear-gradient(180deg,#fff,#cfe8ff);color:#111;font-weight:bold;line-height:1.35}
+    .upgrade-small{font-size:14px}
+    .upgrade-btn:disabled{cursor:not-allowed;background:#555;color:#aaa;opacity:.8}
+    .retry-btn{margin-top:0;min-width:180px}
+    .description-area{min-height:24px;margin:10px 0;font-size:16px;color:#ff944d;text-shadow:0 0 8px #000;display:flex;align-items:center;justify-content:center;font-weight:bold}
+    #craftDescription{position:absolute;top:calc(66% + 45px + 20px);left:50%;transform:translateX(-50%);width:100%}
+    #upgradeDescription{margin:20px 0;color:#4da6ff}
+    .debug-menu{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:2px;background:rgba(0,0,0,0.4);padding:8px 16px;border-radius:12px;opacity:0.15;transition:opacity 0.3s,background 0.3s;align-items:center}
+    .debug-menu:hover{opacity:1;background:rgba(0,0,0,0.8)}
+    .debug-label{font-size:11px;color:rgba(255,255,255,0.25);margin-bottom:4px;letter-spacing:0.12em;font-weight:bold;transition:color 0.3s}
+    .debug-menu:hover .debug-label{color:#fff}
+    .debug-row{display:flex;justify-content:center;gap:8px;white-space:nowrap}
+    .db-link{font-size:11px;color:rgba(255,255,255,0.4);cursor:pointer;transition:color 0.2s,text-shadow 0.2s;font-weight:bold}
+    .db-link:hover{color:#fff;text-shadow:0 0 10px #4da6ff,0 0 20px #4da6ff}
+    .db-sep{font-size:10px;color:rgba(255,255,255,0.15);pointer-events:none}
+    .db-link-label{font-size:11px;color:rgba(255,255,255,0.4);pointer-events:none;font-weight:bold}
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div id="showMessage" class="show-message"></div>
+  <div id="curtain" class="curtain">
+    <div class="curtain-text" id="curtainText"></div>
+  </div>
+
+  <div id="title" class="screen active">
+    <div class="center">
+      <div class="panel title-panel">
+        <h1 class="game-title">
+          <div><span class="big-letter">R</span><span class="word">APID</span></div>
+          <div class="second"><span class="big-letter">F</span><span class="word">IREWORKS</span></div>
+        </h1>
+        <h2 class="game-subtitle" id="gameSubtitle"></h2>
+        <button id="startBtn" class="start-prompt-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="debugMenu" class="debug-menu">
+    <div class="debug-label">debug menu</div>
+    <div class="debug-row db-row-main">
+      <span class="db-link-label">show start</span>
+      <span class="db-link db-start-lv" data-lv="100">Lv100</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="300">Lv300</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="500">Lv500</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="750">Lv750</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-start-lv" data-lv="1000">Lv1000</span>
+      <span class="db-sep">|</span>
+      <span class="db-link" id="dbSceneResult">result</span>
+    </div>
+    <div class="debug-row db-row-main">
+      <span class="db-link db-fire" data-type="normal">normal</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="willow">willow</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="cluster">cluster</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="willowLine">willowLine</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="strobe">strobe</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring">ring</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring2">ring2</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="ring3">ring3</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="heart">heart</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="finale">finale</span>
+    </div>
+    <div class="debug-row db-row-main">
+      <span class="db-link db-fire" data-type="clusterRing">clusterRing</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterRing2">clusterRing2</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterRing3">clusterRing3</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterStrobe">clusterStrobe</span>
+      <span class="db-sep">/</span>
+      <span class="db-link db-fire" data-type="clusterHeart">clusterHeart</span>
+    </div>
+    <div class="debug-row db-row-global" style="display:none">
+      <span class="db-link" id="dbGotoTitle">goto title</span>
+    </div>
+  </div>
+
+  <div id="select" class="screen">
+    <div id="countdownLabel"></div>
+    <div id="countdownText"></div>
+    <div id="countdownTip" class="annotation-text"></div>
+    <div id="timerLabel"></div>
+    <div id="timerText"></div>
+    <div id="craftingTip" class="annotation-text"></div>
+    <div class="level-buttons" id="levelButtons">
+      <button class="level-btn craft-btn" id="amountBtn">
+        <span id="amountButtonLabel"></span>
+        <div class="stat">Lv.<span id="amountLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="spreadBtn">
+        <span id="spreadButtonLabel"></span>
+        <div class="stat">Lv.<span id="spreadLv">1</span></div>
+      </button>
+      <button class="level-btn craft-btn" id="colorBtn">
+        <span id="colorButtonLabel"></span>
+        <div class="stat">Lv.<span id="colorLv">1</span></div>
+      </button>
+    </div>
+    <div id="craftDescription" class="description-area"></div>
+    <div id="balanceTip" class="annotation-text"></div>
+  </div>
+
+  <div id="preparation" class="screen">
+    <div class="center">
+      <div class="prep-list" id="prepList">
+        <div class="prep-item" id="prepItemAmount"><span class="prep-label" id="prepLabelAmount">玉数</span> <span class="prep-lv">Lv.<span id="prepValAmount">1</span></span></div>
+        <div class="prep-item" id="prepItemSpread"><span class="prep-label" id="prepLabelSpread">拡散</span> <span class="prep-lv">Lv.<span id="prepValSpread">1</span></span></div>
+        <div class="prep-item" id="prepItemColor"><span class="prep-label" id="prepLabelColor">色彩</span> <span class="prep-lv">Lv.<span id="prepValColor">1</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="show" class="screen"></div>
+
+  <div id="result" class="screen">
+    <div class="center">
+      <div class="result-frame">
+        <table class="result-table">
+          <tr><td class="result-name" id="resultAmountLabel"></td><td class="result-score" id="resultAmountScore"></td><td class="result-rank" id="resultAmountRank"></td></tr>
+          <tr><td class="result-name" id="resultSpreadLabel"></td><td class="result-score" id="resultSpreadScore"></td><td class="result-rank" id="resultSpreadRank"></td></tr>
+          <tr><td class="result-name" id="resultColorLabel"></td><td class="result-score" id="resultColorScore"></td><td class="result-rank" id="resultColorRank"></td></tr>
+          <tr><td class="result-name" id="resultFireworkLabel"></td><td class="result-score" id="resultFireworkScore"></td><td class="result-rank" id="resultFireworkRank"></td></tr>
+          <tr><td class="result-name" id="resultAudienceLabel"></td><td class="result-score" id="resultAudienceScore"></td><td class="result-rank" id="resultAudienceRank"></td></tr>
+        </table>
+        <div class="total-score" id="resultTotalScore"></div>
+        <div class="final-rank" id="resultFinalRank"></div>
+        <div class="rank-comment" id="rankComment"></div>
+        <div class="upgrade-line"></div>
+        <div class="upgrade-points"><span id="upgradePointLabel"></span>　<span id="upgradePointView">0</span></div>
+        <div class="upgrade-buttons">
+          <button class="upgrade-btn" id="upgradeClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeAutoClickBtn"></button>
+          <button class="upgrade-btn" id="upgradeTimeBtn"></button>
+        </div>
+        <div id="upgradeDescription" class="description-area"></div>
+        <button class="retry-btn big-effect-btn" id="againBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* PARAMS.js */
+    const PARAMS = {
+      maxLevel: 1000,                  // 各パラメータの最大レベル (初期: 1000)
+      craftBaseTime: 10,               // 製作の基本時間（秒） (初期: 10)
+      craftTimePerUpgrade: 2,          // 製作時間アップグレードごとの増加量 (初期: 2)
+      autoClickBaseInterval: 150,      // 自動製作の初期間隔（ミリ秒） (初期: 260)
+      autoClickIntervalDecrease: 14,   // 自動製作レベルごとの間隔短縮量 (初期: 14)
+      autoClickMinInterval: 48,        // 自動製作の最小間隔（ミリ秒） (初期: 48)
+      autoClickMaxLevel: 10,           // 自動製作の最大レベル (初期: 10)
+      showEndMinWait: 2500,            // ショー終了後の最低待機時間（ミリ秒） (初期: 2500)
+      finishParticleThreshold: 12,     // ショー終了判定となる残りパーティクル数 (初期: 12)
+      curtainDuration: 3000,           // 暗幕の演出時間（ミリ秒） (初期: 3000)
+      rankThresholds: { S: 900, A: 650, B: 400, C: 220, D: 90 }, // 評価ランクの閾値
+      resultWeights: { color: 0.18, spread: 0.18, amount: 0.18, firework: 0.28, audience: 0.18 }, // 各項目の重み
+      balanceBonusRate: 0.45,          // 各レベルが均衡している時のボーナス倍率 (初期: 0.45)
+      audienceRandomRange: 181,        // 観客反応のランダム幅 (初期: 181)
+      audienceRandomOffset: -60,       // 観客反応のオフセット (初期: -60)
+      upgradeCosts: { click: 18, autoClick: 35, time: 22 }, // 各アップグレードの必要ポイント
+      nightSky: { starCount: 260, milkyWayDotCount: 520 }, // 星と天の川の描画数
+      fireworks: {
+        maxMainCount: 35,              // ショー本編での最大発射数 (初期: 35)
+        maxResultLoopCount: 6,         // リザルト画面での最大発射数 (初期: 6)
+        maxTurns: 5,                   // ショー本編の最大ターン数 (初期: 5)
+        particleCap: 720,              // 1発あたりの最大パーティクル数 (初期: 720)
+        finaleExtraParticles: 250,     // フィナーレ用の追加パーティクル数 (初期: 250)
+        baseParticles: 34,             // 基本パーティクル数 (初期: 34)
+        spreadParticleFactor: 1.75,    // 拡散レベルによるパーティクル増加係数 (初期: 1.75)
+        skyFlashNormal: 0.18,          // 通常時の空の発光強度 (初期: 0.18)
+        skyFlashFinale: 0.34,          // フィナーレ時の空の発光強度 (初期: 0.34)
+        gravityBase: 0.045,            // 基本重力 (初期: 0.038 -> 0.045に変更)
+        gravityRandom: 0.012,          // 重力のバラツキ (初期: 0.012)
+        wind: 0.002,                   // 風の強さ (初期: 0.002)
+        wobbleFactor: 0.08,            // 形状の揺らぎ (初期: 0.08)
+        turnWaitRatio: 0.25,           // 次のターンの待ち時間係数 (初期: 0.75 -> 0.25に変更)
+        ringLayerWeights: [1.0, 0.50, 0.25], // 多重リングの各層のパーティクル数比率 (外側から順)
+        unlockLevels: {                // 解禁レベル (初期値)
+          ring: 50,
+          clusterRing: 110,
+          willow: 120,
+          cluster: 200,
+          ring2: 250,
+          clusterRing2: 300,
+          willowLine: 320,
+          strobe: 400,
+          clusterStrobe: 450,
+          ring3: 550,
+          clusterRing3: 600,
+          heart: 720,
+          clusterHeart: 800
+        },
+        willowTrail: {                 // 柳等の軌跡演出
+          initialSizeFactor: 0.5,      // 軌跡の初期サイズ (初期: 0.33 -> 0.5に変更)
+          spawnInterval: 6,            // 発生フレーム間隔 (初期: 6)
+          maxHistory: 12               // 保持数/長さ (初期: 12)
+        },
+        cluster: {                     // クラスター（親子）花火
+          childScale: 0.5,             // 子花火のサイズ倍率 (初期: 0.25 -> 0.5に変更)
+          parentSpeedBase: 0.2,        // 親火花の基本初速 (初期: 0.5 -> 0.2に変更)
+          parentSpeedRandom: 0.5,      // 親火花の初速の幅 (初期: 0.5)
+          count: 4,                    // 親火花の基本数 (初期: 4)
+          weightCluster: 1,            // クラスター系の出現重み (初期: 1)
+          weightNonCluster: 5,         // 通常系花火の出現重み (初期: 5)
+          childScaleRandom: 0.5        // 子花火のサイズのランダムなバラツキ (初期: 0.2)
+        }
+      }
+    };
+
+    /* TEXTS.js */
+    const TEXTS = {
+      buttons: { start: "CLICK START", again: "もう一度", color: "色彩", spread: "拡散", amount: "玉数" },
+      subtitle: "〜連打で造ろう！花火職人〜",
+      annotations: {
+        countdownTip: "ボタンを連打して花火を造ろう！",
+        craftingTip: "ボタン連打でレベルを上げろ！バランスよく上げると高評価！",
+        balanceTip: ""
+      },
+      labels: {
+        countdown: "花火制作まであと", crafting: "花火制作中 残り時間", preparing: "花火制作完了！",
+        launchStart: "打ち上げ開始！", showEnd: "演目終了", totalScore: "総合評価",
+        upgradePoints: "残り強化ポイント", rankSuffix: "ランク", level: "Lv", cost: "必要pt",
+        upgrades: { click: "クリック強化", autoClick: "自動クリック", time: "制限時間" },
+        result: { color: "色彩", spread: "拡散", amount: "玉数", firework: "花火の出来", audience: "観客の反応" }
+      },
+      descriptions: {
+        crafting: {
+          amount: "打ち上げる花火の数です。レベルが多いほど増えます。",
+          spread: "花火の広がり具合です。レベルが上がるほど大きな花火になります。",
+          color: "花火の色の豊かさです。レベルが多いほど多種多様な色の花火が上がります。"
+        },
+        upgrades: {
+          click: "1回のクリックで上がる花火製作レベルが増えます。",
+          autoClick: "花火製作ボタンを押し続けるとレベルが上がります。強化レベルを上げると連打速度が早くなります。",
+          time: "花火製作の制限時間が増えます。"
+        }
+      },
+      rankComments: {
+        S: ["伝説に残る花火職人です！", "夜空を支配するほどの名人芸です！", "観客全員が忘れられない花火でした！"],
+        A: ["あなたは素晴らしい花火職人です！", "見事な色彩感覚と技術です！", "会場中があなたの花火に魅了されました！"],
+        B: ["なかなかの腕前ですね！", "美しい花火でした。次はさらなる高みへ！", "安定した打ち上げでした。"],
+        C: ["まずまずの出来栄えです。", "悪くないですね。もっと練習しましょう！", "基本的な技術は身についているようです。"],
+        D: ["もう少し頑張りましょう。", "修行が必要です。連打を極めましょう！", "玉の質を上げる工夫が必要です。"],
+        E: ["職人への道はまだ始まったばかりです。", "気合を入れて連打しましょう！", "まずは基本から見直しましょう。"]
+      },
+      audience: {
+        normal: [
+          "おおー！", "きれい！", "パチパチ", "いいね！", "わあっ！", "夜空に咲いた！", "かわいい花火", "色がきれい", "もう一発！", "おっ、いい感じ！",
+          "見えた見えた！", "空が明るい！", "雰囲気あるね！", "いい色だ！", "お見事！", "綺麗に開いた！", "いいタイミング！", "光が弾けた！", "素敵だね！", "夜空に宝石みたい！",
+          "キラキラしてる！", "形がきれい！", "職人さん、いいぞ！", "見応えあるね！", "パッと明るくなった！", "今の好き！", "きれいな丸！", "拍手！", "色鮮やかだね！", "夜空に絵を描いたみたい！",
+          "もっと見たい！", "いい風が吹いてる！", "今日の夜空は最高だね！", "心が温かくなる色！", "優しい光だね！", "ふわっと広がった！", "おお、綺麗に上がった！", "いいリズムだね！", "夜空が喜んでるみたい！", "癒される〜！",
+          "静かに広がる感じが好き！", "柔らかい光だね！", "今日の職人さん、調子いい！", "色の組み合わせが素敵！", "見てて楽しい！", "夜空がキャンバスみたい！", "ふわっと咲いたね！", "優しい色合いだ！", "もっと続けてほしい！", "いい雰囲気だ〜！",
+          "お、来るぞ来るぞ！", "広がりがきれい！", "今日の花火、好きだなぁ！", "夜空に映えるね！", "いい音がしそう！"
+        ],
+        good: [
+          "たまやー！", "すごーい！", "大迫力！", "最高だね！", "おおおー！", "これは見事！", "夜空いっぱい！", "きれいすぎる！", "職人技だ！", "会場が沸いてる！",
+          "鳥肌立った！", "もう一回見たい！", "空が花でいっぱい！", "迫力あるね！", "大成功だね！", "ブラボー！", "花火大会みたい！", "夜空が祭りだ！", "拍手が止まらない！", "これは名作！",
+          "テンション上がる！", "最高の一発！", "美しい……！", "芸術の域だね！", "感動が止まらない！", "天才か……！", "胸に響く輝き！", "これぞ花火！", "完璧すぎる…！", "一生の思い出だよ！",
+          "夜空が歓声を上げてる！", "色の重なりが神がかってる！", "光의雨みたい！", "息を呑む美しさ！", "今日一番の盛り上がり！", "職人さん、最高！", "会場が震えてる！", "光が踊ってるみたい！", "豪華すぎる！", "一瞬で心奪われた！",
+          "夜空が祝福してる！", "色の深みがすごい！", "一発一発が芸術！", "見惚れちゃう…！", "今日の主役だね！"
+        ],
+        low: [
+          "おお？", "がんばれー！", "小さめだけどきれい！", "パチパチ！", "次も楽しみ！", "かわいい花火だね！", "静かで良いね！", "優しい光だ！", "落ち着く色だね！", "ふわっとしてて好き！",
+          "じんわり来るね！", "夜空にそっと咲いたね！", "これはこれで味がある！", "応援してるよ！", "次も期待してる！", "静かな夜に合うね！", "優しい雰囲気だ！", "ほっとする光だね！", "ゆっくり楽しめるね！", "いい感じに広がった！",
+          "色がきれいだよ！", "次の一発が楽しみ！", "職人さん、いいペース！", "夜空に馴染むね！", "柔らかい光が心地いい！", "控えめだけど好き！", "じわじわ良さが出てる！", "次はどんな色かな！", "落ち着いた雰囲気が良い！", "まだまだ楽しめる！"
+        ],
+        finale: [
+          "たまやー！！", "フィナーレだー！", "大歓声！！", "すごすぎる！", "会場総立ち！", "夜空が爆発した！", "これは忘れられない！", "拍手喝采！", "圧巻の締めくくり！", "鳥肌もの！",
+          "大成功ーー！", "空一面が輝いた！", "感動した！！", "最高のフィナーレ！", "全部持っていった！", "夢みたいだね！", "花火職人バンザイ！", "銀河が見えた！", "これを見に来たんだ！", "圧倒的スケール！",
+          "天まで届きそう！", "光の嵐だ！", "夜空が祝福してる！", "心が震える！", "今日一番の盛り上がり！", "職人さん、最高の締め！", "色の洪水だ！", "眩しすぎる美しさ！", "会場が一体になった！", "一生忘れない！",
+          "夜空が歓喜してる！", "光が降ってくるみたい！", "完璧なラスト！", "胸が熱くなる！", "最高の夜だ！"
+        ],
+        anticipation: [ "わくわく…", "おっ、まさか…？", "大きそうな花火…", "来るぞ…！", "まだ終わらないのか！？", "最後にすごいの来る！？", "空気が変わった…？", "期待しちゃうな…", "次はなんだ…！？", "何かすごいのが来そう！" ],
+        scroll: {
+          S: [ "最高だったな…", "言葉が出ない", "また絶対見に来よう！", "一生の思い出になった！", "歴史に残る夜だね！", "完璧だった！", "花火職人さんありがとう！", "夢のような時間だった！", "拍手が止まらない！", "夜空を塗り替えたね！", "芸術品だったよ！", "心がバクバクしてる！", "天国みたいだった！", "また明日も見たい！", "魂を感じたよ！", "銀河を地上に降ろしたみたい！", "最高の夜をありがとう！", "色彩も拡散も完璧！", "夢じゃなかったね！", "また絶対誘ってね！", "今日の花火は伝説だよ！", "一生語れるね！", "胸が熱くなった！", "感動が止まらない！", "夜空が祝福してた！", "心が震えたよ！", "一瞬で魅了された！", "息を呑む美しさだった！", "今日という日を忘れない！", "光の魔法みたいだった！", "職人さんの情熱を感じた！", "夜空が輝き続けてる気がする！", "帰り道も余韻がすごい！", "最高の芸術だった！", "胸いっぱいの感動！", "また来たいと思わせる花火だった！", "心が浄化された気分！", "夜空が祝福してたよ！", "一生の宝物だね！", "今日の主役だったよ！", "光の世界に迷い込んだみたい！", "感動で震えた！", "夜空が泣いてるみたいに綺麗だった！", "また見たいと心から思った！", "ありがとう、最高の夜！" ],
+          A: [ "きれいだったね！", "見に来てよかった！", "職人さんの腕が良いね！", "来年も楽しみ！", "感動した！", "夜空が明るかったね！", "また次も見たいね！", "センスあるよね！", "いい夜になったね！", "目に焼き付けたよ！", "お見事だったね！", "宝石箱みたいだった！", "余韻がすごい！", "帰り道も明るい気分！", "色の混ざり方が綺麗だった！", "また誘ってほしいな！", "最高の休日だ！", "心が温かくなった！", "今日の花火、好きだった！", "また見たいな！", "夜空が喜んでたね！", "光が優しかった！", "ちょうどいい迫力だった！", "心地よい時間だった！", "今日の花火は特別だった！", "色彩が素晴らしかった！", "見応えがあったね！", "夜風と花火が合ってた！", "また来ようよ！", "気持ちが晴れたよ！", "今日の花火、忘れられない！", "職人さんのこだわりを感じた！", "夜空が華やかだった！", "素敵な夜になった！", "また見たいと思った！", "光の広がりが綺麗だった！", "心が癒されたよ！", "今日の花火は最高の思い出！", "また来たいね！", "夜空が優しかった！", "色の組み合わせが良かった！", "見てて楽しかった！", "今日の花火は大成功！", "また誘ってね！", "素敵な時間をありがとう！" ],
+          B: [ "いい花火だった！", "楽しかったね！", "ちょうどいい感じ！", "また行こうか！", "心地いい時間だった！", "花火っていいよね！", "また誘ってね！", "風情があるね！", "ゆっくり見れたね！", "いい夏の思い出！", "満足満足！", "色彩が好みだったな！", "職人さん、お疲れ様！", "ちょうどいい迫力！", "空気が澄んでたね！", "優しい光が良かった！", "落ち着いた雰囲気が好き！", "また見たいな！", "今日の花火、癒された！", "次も楽しみ！", "夜空に馴染んでたね！", "静かで良い感じだった！", "色が綺麗だったよ！", "心が落ち着いた！", "いい夜だった！", "今日の花火、好きだったよ！", "また来たいと思った！", "ゆったり楽しめた！", "光が柔らかかった！", "夜風が気持ちよかった！", "今日の花火、心に残った！", "また見たい気持ちになった！", "優しい時間だった！", "夜空が綺麗だったね！", "いい雰囲気だった！", "職人さんの丁寧さを感じた！", "今日の花火は心地よかった！", "また来ようね！", "光が優しかった！", "今日の夜は特別だった！", "静かに楽しめた！", "色の広がりが良かった！", "見てて安心する花火だった！", "また誘ってね！", "今日の花火、良かったよ！" ],
+          C: [ "お疲れ様でした！", "次も楽しみにしてるよ！", "夜風が気持ちいいね！", "これからが楽しみだね！", "応援してるよ！", "シンプルなのもいいね！", "色彩は良かったよ！", "次はどんな花火かな！", "優しい光だったね！", "また見たいな！", "落ち着いた雰囲気が良かった！", "ゆっくり楽しめたよ！", "次はもっと華やかになるかな！", "期待してるよ！", "今日も良い夜だった！", "静かで心地よかった！", "色が綺麗だったよ！", "夜空に馴染んでたね！", "また来ようね！", "優しい時間だった！", "今日の花火、好きだったよ！", "次も楽しみにしてる！", "光が柔らかかった！", "夜空が綺麗だった！", "また誘ってね！", "今日の花火、心が落ち着いた！", "ゆったり見れたね！", "次はもっと大きく咲くかな！", "楽しみにしてるよ！", "いい夜だった！", "色の広がりが良かった！", "静かに楽しめた！", "今日の花火、癒されたよ！", "また来たいな！", "優しい光が心地よかった！", "次はもっと華やかになるね！", "期待してるよ！", "今日の夜は良かった！", "また見たいと思った！", "職人さん、ありがとう！" ],
+          E: ["次も楽しみにしてるよ！", "音は良かったよ！", "これからだね！", "応援してるよ！", "夜空は広いなぁ！", "職人の卵だね！", "次こそは大きく咲かせよう！", "優しい光だったね！", "落ち着いた雰囲気が良かった！", "また見たいな！", "今日の経験が次に繋がるよ！", "ゆっくり育っていこう！", "次はもっと華やかになるね！", "楽しみにしてるよ！", "いい夜だった！", "静かで心地よかった！", "色が綺麗だったよ！", "夜空に馴染んでたね！", "また来ようね！", "優しい時間だった！", "今日の花火、好きだったよ！", "次も期待してる！", "光が柔らかかった！", "夜空が綺麗だった！", "また誘ってね！", "今日の花火、心が落ち着いた！", "ゆったり見れたね！", "次はもっと大きく咲くかな！", "楽しみにしてるよ！", "いい夜だった！", "色の広がりが良かった！", "静かに楽しめた！", "今日の花火、癒されたよ！", "また来たいな！", "優しい光が心地よかった！", "次はもっと華やかになるね！", "期待してるよ！", "今日の夜は良かった！", "また見たいと思った！", "職人さん、ありがとう！", "今日の一発、ちゃんと心に残ったよ！", "静かな夜にぴったりだった！", "次はどんな色を見せてくれるかな！", "ゆっくり楽しめる花火だった！", "今日の光、優しかったね！", "また一緒に見たいな！", "次はもっと高く上がる気がする！", "今日の花火、ほっとしたよ！", "これからの成長が楽しみ！"]
+        }
+      }
+    };
+
+    /* SCRIPT.js (Core Logic) */
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+    let milkyWayDots = [];
+    let skyFlash = 0;
+    const spriteCache = new Map();
+
+    function initSprites(){
+      const allSymbols = ["*", "+", "･", "◆", "★", "⯍", "✦", "✺", "⬢", "✩", "✹", "✳", "✧", "✿", "❄", "✵", "❈", "❋", "✧", "✸", "✢", "⯄", "𐀏", "🟓", "☻", "❤"];
+      const allColors = [
+        "#ffffff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700",
+        "#adff2f","#ff1493","#00ffcc","#ff4500","#00bfff","#da70d6","#7fff00","#ff00ff","#33ffaa","#ffcc33"
+      ];
+      const size = 48;
+      allSymbols.forEach(symbol => {
+        allColors.forEach(color => {
+          const sCanvas = document.createElement("canvas");
+          sCanvas.width = size; sCanvas.height = size;
+          const sCtx = sCanvas.getContext("2d");
+          sCtx.fillStyle = color;
+          sCtx.font = `bold ${size * 0.8}px serif`;
+          sCtx.textAlign = "center"; sCtx.textBaseline = "middle";
+          sCtx.fillText(symbol, size/2, size/2);
+          spriteCache.set(`${symbol}-${color}`, sCanvas);
+        });
+      });
+    }
+
+    function initNightSky(){
+      stars = []; milkyWayDots = [];
+      for(let i=0;i<PARAMS.nightSky.starCount;i++){
+        stars.push({
+          x:Math.random()*canvas.width, y:Math.random()*canvas.height*0.72,
+          size:Math.random()*1.5+0.25, alpha:Math.random()*0.45+0.16,
+          twinkle:Math.random()*Math.PI*2, speed:Math.random()*0.04+0.01, blinkPower:Math.random()*0.55+0.25
+        });
+      }
+      for(let i=0;i<PARAMS.nightSky.milkyWayDotCount;i++){
+        const t = Math.random()*2-1; const n = (Math.random()*2-1) * 0.22;
+        milkyWayDots.push({ t,n, size:Math.random()*1.6+0.18, alpha:Math.random()*0.18+0.025, twinkle:Math.random()*Math.PI*2, speed:Math.random()*0.02+0.004 });
+      }
+    }
+
+    function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; initNightSky(); }
+    addEventListener("resize", resize);
+    resize();
+
+    const screens = {
+      title: document.getElementById("title"), select: document.getElementById("select"),
+      preparation: document.getElementById("preparation"), show: document.getElementById("show"), result: document.getElementById("result")
+    };
+
+    function showScreen(name){
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+      const mainRows = document.querySelectorAll(".db-row-main");
+      const globalRow = document.querySelector(".db-row-global");
+      if(name === "title"){ mainRows.forEach(r => r.style.display = "flex"); globalRow.style.display = "none"; }
+      else { mainRows.forEach(r => r.style.display = "none"); globalRow.style.display = "flex"; }
+    }
+
+    const levels = { color:1, spread:1, amount:1 };
+    const upgrades = { click:1, autoClick:0, time:1 };
+    let upgradePoints = 0; let particles = []; let rockets = []; let launchQueue = []; let launchTimer = 0; let isPushingTime = false;
+    let countdownInterval = null; let playTimerInterval = null; let resultLoopInterval = null; let resultReactionInterval = null; let autoClickInterval = null;
+    let lastAudienceWords = []; let frameCount = 0; let isMainShowPlaying = false; let mainShowEndStarted = false; let mainShowCanEndAt = 0;
+
+    const startBtn = document.getElementById("startBtn"); const colorBtn = document.getElementById("colorBtn");
+    const spreadBtn = document.getElementById("spreadBtn"); const amountBtn = document.getElementById("amountBtn"); const againBtn = document.getElementById("againBtn");
+    const colorLv = document.getElementById("colorLv"); const spreadLv = document.getElementById("spreadLv"); const amountLv = document.getElementById("amountLv");
+    const countdownLabel = document.getElementById("countdownLabel"); const countdownText = document.getElementById("countdownText");
+    const timerLabel = document.getElementById("timerLabel"); const timerText = document.getElementById("timerText");
+    const levelButtons = document.getElementById("levelButtons"); const showMessage = document.getElementById("showMessage");
+    const curtain = document.getElementById("curtain"); const curtainText = document.getElementById("curtainText");
+    const upgradePointView = document.getElementById("upgradePointView");
+    const upgradeClickBtn = document.getElementById("upgradeClickBtn"); const upgradeAutoClickBtn = document.getElementById("upgradeAutoClickBtn"); const upgradeTimeBtn = document.getElementById("upgradeTimeBtn");
+    const craftDescription = document.getElementById("craftDescription"); const upgradeDescription = document.getElementById("upgradeDescription");
+    const gameSubtitle = document.getElementById("gameSubtitle"); const countdownTip = document.getElementById("countdownTip");
+    const craftingTip = document.getElementById("craftingTip"); const balanceTip = document.getElementById("balanceTip");
+
+    function initTexts(){
+      document.title = "RAPID FIREWORKS"; startBtn.textContent = TEXTS.buttons.start; againBtn.textContent = TEXTS.buttons.again; gameSubtitle.textContent = TEXTS.subtitle;
+      countdownTip.textContent = TEXTS.annotations.countdownTip; craftingTip.textContent = TEXTS.annotations.craftingTip; balanceTip.textContent = TEXTS.annotations.balanceTip;
+      document.getElementById("colorButtonLabel").textContent = TEXTS.buttons.color; document.getElementById("spreadButtonLabel").textContent = TEXTS.buttons.spread;
+      document.getElementById("amountButtonLabel").textContent = TEXTS.buttons.amount; document.getElementById("resultColorLabel").textContent = TEXTS.labels.result.color;
+      document.getElementById("resultSpreadLabel").textContent = TEXTS.labels.result.spread; document.getElementById("resultAmountLabel").textContent = TEXTS.labels.result.amount;
+      document.getElementById("resultFireworkLabel").textContent = TEXTS.labels.result.firework; document.getElementById("resultAudienceLabel").textContent = TEXTS.labels.result.audience;
+      document.getElementById("upgradePointLabel").textContent = TEXTS.labels.upgradePoints; curtainText.textContent = TEXTS.labels.showEnd;
+    }
+
+    function randomColor(){ const colors = ["#fff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700"]; return colors[Math.floor(Math.random() * colors.length)]; }
+    function spawnMiniFireworkElement(x, y, big){
+      const count = big ? 10 : 5; const scale = big ? 1.8 : 1; const chars = ["*","+","･","✦","★"];
+      for(let i=0;i<count;i++){
+        const angle = Math.random() * Math.PI * 2; const dist = (22 + Math.random() * 22) * scale;
+        const p = document.createElement("span"); p.className = "mini-particle"; p.textContent = chars[Math.floor(Math.random() * chars.length)];
+        p.style.left = x + "px"; p.style.top = y + "px"; p.style.color = randomColor();
+        p.style.fontSize = (big ? 18 : 13) + Math.random() * 8 + "px";
+        p.style.setProperty("--dx", Math.cos(angle) * dist + "px"); p.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+        document.body.appendChild(p); setTimeout(() => p.remove(), 650);
+      }
+    }
+
+    function playButtonEffect(button, big){
+      if(!button || button.disabled) return;
+      const rect = button.getBoundingClientRect(); spawnMiniFireworkElement(rect.left + rect.width / 2, rect.top + rect.height / 2, big);
+      button.classList.remove("pop"); button.classList.add("pressing");
+      setTimeout(() => { button.classList.remove("pressing"); button.classList.add("pop"); setTimeout(() => button.classList.remove("pop"), 240); }, 70);
+    }
+
+    document.addEventListener("pointerdown", e => { const button = e.target.closest("button"); if(!button || button.disabled) return; playButtonEffect(button, button.classList.contains("big-effect-btn")); });
+    function resetLevels(){ levels.color = 1; levels.spread = 1; levels.amount = 1; updateLevelView(); }
+    function updateLevelView(){ colorLv.textContent = levels.color; spreadLv.textContent = levels.spread; amountLv.textContent = levels.amount; }
+    function levelUp(key){ if(!isPushingTime) return; levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.click); updateLevelView(); }
+    function autoLevelUp(key, button){ if(!isPushingTime) return; levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.autoClick); updateLevelView(); playButtonEffect(button, false); }
+    function restartGame(){ resetLevels(); clearResultLoop(); clearInterval(resultReactionInterval); document.querySelectorAll(".result-reaction, .reaction").forEach(el => el.remove()); clearAutoClick(); particles = []; rockets = []; launchQueue = []; isMainShowPlaying = false; mainShowEndStarted = false; showScreen("select"); startCountdown(); }
+    startBtn.addEventListener("click", restartGame);
+    document.querySelectorAll(".db-start-lv").forEach(btn => { btn.addEventListener("click", () => { const lv = parseInt(btn.getAttribute("data-lv")); levels.amount = lv; levels.spread = lv; levels.color = lv; updateLevelView(); startMainShow(); }); });
+    document.getElementById("dbSceneResult").addEventListener("click", () => { levels.amount = 1000; levels.spread = 1000; levels.color = 1000; upgradePoints += 10000; renderResult(); showScreen("result"); startResultBackgroundLoop(); });
+    function gotoTitle(){ clearResultLoop(); clearInterval(resultReactionInterval); clearInterval(playTimerInterval); clearInterval(countdownInterval); clearAutoClick(); document.querySelectorAll(".result-reaction, .reaction").forEach(el => el.remove()); particles = []; rockets = []; launchQueue = []; turnQueue = []; isMainShowPlaying = false; mainShowEndStarted = false; showScreen("title"); }
+    document.getElementById("dbGotoTitle").addEventListener("click", gotoTitle);
+    document.querySelectorAll(".db-fire").forEach(btn => { btn.addEventListener("click", () => { const type = btn.getAttribute("data-type"); levels.color = 500; levels.spread = 500; levels.amount = 500; fireRocket({ finale: type === "finale", type: type === "finale" ? "normal" : type, silent: false, style: createFireworkStyle(type === "finale") }); }); });
+    colorBtn.addEventListener("click", () => levelUp("color")); spreadBtn.addEventListener("click", () => levelUp("spread")); amountBtn.addEventListener("click", () => levelUp("amount"));
+    setupHoldAutoClick(colorBtn, "color"); setupHoldAutoClick(spreadBtn, "spread"); setupHoldAutoClick(amountBtn, "amount"); againBtn.addEventListener("click", restartGame);
+    upgradeClickBtn.addEventListener("click", () => buyUpgrade("click")); upgradeAutoClickBtn.addEventListener("click", () => buyUpgrade("autoClick")); upgradeTimeBtn.addEventListener("click", () => buyUpgrade("time"));
+
+    function setupHoldAutoClick(button, key){
+      button.addEventListener("mousedown", () => startAutoClick(key, button));
+      button.addEventListener("touchstart", (e) => { e.preventDefault(); startAutoClick(key, button); }, {passive:false});
+      button.addEventListener("mouseup", clearAutoClick); button.addEventListener("mouseleave", clearAutoClick);
+      button.addEventListener("touchend", clearAutoClick); button.addEventListener("touchcancel", clearAutoClick);
+    }
+    function setupDescription(button, text, areaId){ const area = document.getElementById(areaId); button.addEventListener("mouseenter", () => area.textContent = text); button.addEventListener("mouseleave", () => area.textContent = ""); }
+    setupDescription(amountBtn, TEXTS.descriptions.crafting.amount, "craftDescription"); setupDescription(spreadBtn, TEXTS.descriptions.crafting.spread, "craftDescription"); setupDescription(colorBtn, TEXTS.descriptions.crafting.color, "craftDescription");
+    setupDescription(upgradeClickBtn, TEXTS.descriptions.upgrades.click, "upgradeDescription"); setupDescription(upgradeAutoClickBtn, TEXTS.descriptions.upgrades.autoClick, "upgradeDescription"); setupDescription(upgradeTimeBtn, TEXTS.descriptions.upgrades.time, "upgradeDescription");
+
+    function startAutoClick(key, button){ clearAutoClick(); if(!isPushingTime || upgrades.autoClick === 0) return; autoClickInterval = setInterval(() => autoLevelUp(key, button), getAutoClickInterval()); }
+    function clearAutoClick(){ clearInterval(autoClickInterval); autoClickInterval = null; }
+    function getAutoClickInterval(){ if(upgrades.autoClick === 0) return 1000; return Math.max(PARAMS.autoClickMinInterval, 174 - (upgrades.autoClick - 1) * PARAMS.autoClickIntervalDecrease); }
+    function getCraftTime(){ return PARAMS.craftBaseTime + (upgrades.time - 1) * PARAMS.craftTimePerUpgrade; }
+    function getUpgradeCost(type){ return Math.ceil(Math.max(1, upgrades[type]) * PARAMS.upgradeCosts[type]); }
+    function buyUpgrade(type){ if(type === "autoClick" && upgrades.autoClick >= PARAMS.autoClickMaxLevel) return; const cost = getUpgradeCost(type); if(upgradePoints < cost) return; upgradePoints -= cost; upgrades[type]++; renderUpgradeButtons(); }
+
+    function renderUpgradeButtons(){
+      upgradePointView.textContent = upgradePoints; const clickCost = getUpgradeCost("click"); const autoCost = getUpgradeCost("autoClick"); const timeCost = getUpgradeCost("time"); const isAutoMax = upgrades.autoClick >= PARAMS.autoClickMaxLevel;
+      upgradeClickBtn.innerHTML = TEXTS.labels.upgrades.click + "<br>" + '<span class="upgrade-small">' + TEXTS.labels.level + upgrades.click + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + clickCost + "</span>";
+      upgradeAutoClickBtn.innerHTML = TEXTS.labels.upgrades.autoClick + "<br>" + '<span class="upgrade-small">' + (isAutoMax ? "Lv.MAX" : TEXTS.labels.level + upgrades.autoClick) + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + (isAutoMax ? "---" : autoCost) + "</span>";
+      upgradeTimeBtn.innerHTML = TEXTS.labels.upgrades.time + "<br>" + '<span class="upgrade-small">' + TEXTS.labels.level + upgrades.time + "</span><br>" + '<span class="upgrade-small">' + TEXTS.labels.cost + timeCost + "</span>";
+      upgradeClickBtn.disabled = upgradePoints < clickCost; upgradeAutoClickBtn.disabled = isAutoMax || upgradePoints < autoCost; upgradeTimeBtn.disabled = upgradePoints < timeCost;
+    }
+
+    function startCountdown(){
+      clearInterval(countdownInterval); clearInterval(playTimerInterval); isPushingTime = false; levelButtons.style.display = "none"; timerLabel.textContent = ""; timerText.textContent = "";
+      countdownLabel.textContent = TEXTS.labels.countdown; countdownTip.style.display = "block"; craftingTip.style.display = "none"; balanceTip.style.display = "none";
+      let count = 3; countdownText.textContent = count;
+      countdownInterval = setInterval(() => { count--; if(count > 0) countdownText.textContent = count; else if(count === 0) countdownText.textContent = "START!"; else{ clearInterval(countdownInterval); countdownLabel.textContent = ""; countdownText.textContent = ""; countdownTip.style.display = "none"; startPushingTime(); } }, 1000);
+    }
+    function startPushingTime(){ isPushingTime = true; levelButtons.style.display = "flex"; craftingTip.style.display = "block"; balanceTip.style.display = "block"; let timeLeft = getCraftTime(); timerLabel.textContent = TEXTS.labels.crafting; timerText.textContent = timeLeft + " 秒"; playTimerInterval = setInterval(() => { timeLeft--; timerText.textContent = timeLeft + " 秒"; if(timeLeft <= 0){ clearInterval(playTimerInterval); endPushingTime(); } }, 1000); }
+    function showCenterMessage(text){ showMessage.textContent = text; showMessage.classList.remove("active"); void showMessage.offsetWidth; showMessage.classList.add("active"); setTimeout(() => showMessage.classList.remove("active"), 1600); }
+    function showEndCurtain(callback){ curtain.classList.remove("active"); void curtain.offsetWidth; curtain.classList.add("active"); setTimeout(() => { curtain.classList.remove("active"); if(callback) callback(); }, PARAMS.curtainDuration); }
+    function startMainShow(){ showScreen("show"); showCenterMessage(TEXTS.labels.launchStart); setTimeout(() => { startFireworkShow(false); isMainShowPlaying = true; mainShowEndStarted = false; mainShowCanEndAt = performance.now() + PARAMS.showEndMinWait; }, 1500); }
+    function endPushingTime(){ isPushingTime = false; clearAutoClick(); levelButtons.style.display = "none"; craftingTip.style.display = "none"; balanceTip.style.display = "none"; timerLabel.textContent = ""; timerText.textContent = ""; showCenterMessage(TEXTS.labels.preparing); setTimeout(() => startPreparationSequence(), 1800); }
+
+    function startPreparationSequence(){
+      showScreen("preparation");
+      const items = [{ id: "Amount", val: levels.amount, label: TEXTS.labels.result.amount }, { id: "Spread", val: levels.spread, label: TEXTS.labels.result.spread }, { id: "Color", val: levels.color, label: TEXTS.labels.result.color }];
+      items.forEach(item => { const el = document.getElementById("prepItem" + item.id); el.classList.remove("active"); document.getElementById("prepVal" + item.id).textContent = "1"; document.getElementById("prepLabel" + item.id).textContent = item.label; });
+      let finishedCount = 0;
+      items.forEach((item, i) => {
+        setTimeout(() => {
+          const el = document.getElementById("prepItem" + item.id); const valEl = document.getElementById("prepVal" + item.id); el.classList.add("active");
+          let cur = 1; const target = item.val; const rank = getRank(target); valEl.parentElement.className = "prep-lv " + rankClass(rank);
+          const duration = 800; const startTime = performance.now();
+          let lastRank = getRank(1);
+          function update(now){
+            const progress = Math.min(1, (now - startTime) / duration); const currentVal = Math.floor(1 + (target - 1) * progress); valEl.textContent = currentVal;
+            const currentRank = getRank(currentVal); if(currentRank !== lastRank){ const rect = valEl.getBoundingClientRect(); spawnMiniFireworkElement(rect.left + rect.width / 2, rect.top + rect.height / 2, true); lastRank = currentRank; }
+            valEl.parentElement.className = "prep-lv " + rankClass(currentRank);
+            if(progress < 1) requestAnimationFrame(update);
+            else { finishedCount++; if(finishedCount === 3){ setTimeout(() => { curtainText.textContent = ""; showEndCurtain(() => { curtainText.textContent = TEXTS.labels.showEnd; items.forEach(it => document.getElementById("prepItem" + it.id).classList.remove("active")); }); setTimeout(() => startMainShow(), 1000); }, 1200); } }
+          }
+          requestAnimationFrame(update);
+        }, i * 1000 + 400);
+      });
+    }
+
+    function checkMainShowEnd(){
+      if(!isMainShowPlaying || mainShowEndStarted || !screens.show.classList.contains("active")) return;
+      if(performance.now() < mainShowCanEndAt) return;
+      const allFireworksFinished = launchQueue.length === 0 && rockets.length === 0 && particles.length < PARAMS.finishParticleThreshold;
+      if(!allFireworksFinished) return;
+      mainShowEndStarted = true; isMainShowPlaying = false; showEndCurtain(() => { renderResult(); showScreen("result"); startResultBackgroundLoop(); });
+    }
+
+    function getRank(score){ const th = PARAMS.rankThresholds; if(score >= th.S) return "S"; if(score >= th.A) return "A"; if(score >= th.B) return "B"; if(score >= th.C) return "C"; if(score >= th.D) return "D"; return "E"; }
+    function rankClass(rank){ return "rank-" + rank.toLowerCase(); }
+    function setRankText(id, rank){ const el = document.getElementById(id); el.innerHTML = '<span class="rank-letter">' + rank + '</span>' + TEXTS.labels.rankSuffix; el.className = "result-rank " + rankClass(rank); }
+    function getRankComment(rank){ const list = TEXTS.rankComments[rank] || TEXTS.rankComments.E; return list[Math.floor(Math.random() * list.length)]; }
+
+    function calcResult(){
+      const cs = levels.color, ss = levels.spread, as = levels.amount, avg = (cs + ss + as) / 3;
+      const diff = Math.abs(cs - avg) + Math.abs(ss - avg) + Math.abs(as - avg), balanceRate = Math.max(0, 1 - diff / Math.max(1, avg * 2.2));
+      const balanceBonus = Math.floor(avg * balanceRate * PARAMS.balanceBonusRate), fs = Math.floor(avg + balanceBonus);
+      const randomBonus = Math.floor(Math.random() * PARAMS.audienceRandomRange) + PARAMS.audienceRandomOffset, aus = Math.max(0, Math.floor(fs * 0.75 + randomBonus));
+      const w = PARAMS.resultWeights; const ts = Math.floor(cs*w.color + ss*w.spread + as*w.amount + fs*w.firework + aus*w.audience);
+      return { cs, ss, as, fs, aus, ts, colorRank:getRank(cs), spreadRank:getRank(ss), amountRank:getRank(as), fireworkRank:getRank(fs), audienceRank:getRank(aus), finalRank:getRank(ts) };
+    }
+
+    function renderResult(){
+      const r = calcResult(); upgradePoints += r.ts;
+      document.getElementById("resultColorScore").textContent = r.cs; document.getElementById("resultSpreadScore").textContent = r.ss; document.getElementById("resultAmountScore").textContent = r.as;
+      document.getElementById("resultFireworkScore").textContent = r.fs; document.getElementById("resultAudienceScore").textContent = r.aus;
+      setRankText("resultColorRank", r.colorRank); setRankText("resultSpreadRank", r.spreadRank); setRankText("resultAmountRank", r.amountRank); setRankText("resultFireworkRank", r.fireworkRank); setRankText("resultAudienceRank", r.audienceRank);
+      document.getElementById("resultTotalScore").textContent = TEXTS.labels.totalScore + "　" + r.ts;
+      const finalRank = document.getElementById("resultFinalRank"); finalRank.textContent = r.finalRank; finalRank.className = "final-rank " + rankClass(r.finalRank);
+      document.getElementById("rankComment").textContent = getRankComment(r.finalRank); lastAudienceWords = makeAudienceWords(r); startResultReactionLoop(); renderUpgradeButtons();
+    }
+
+    function makeAudienceWords(r){ if(r.finalRank === "S") return TEXTS.audience.scroll.S; if(r.finalRank === "A") return TEXTS.audience.scroll.A; if(r.finalRank === "B") return TEXTS.audience.scroll.B; if(r.finalRank === "C") return TEXTS.audience.scroll.C; return TEXTS.audience.scroll.E; }
+    function startResultReactionLoop(){ clearInterval(resultReactionInterval); resultReactionInterval = setInterval(() => { if(!screens.result.classList.contains("active")){ clearInterval(resultReactionInterval); return; } spawnResultReaction(); }, 1800); }
+    function spawnResultReaction(){ if(!lastAudienceWords.length) return; const text = lastAudienceWords[Math.floor(Math.random() * lastAudienceWords.length)]; const div = document.createElement("div"); div.className = "result-reaction"; div.textContent = text; const side = Math.random() < 0.5 ? "left" : "right"; let leftVal = side === "left" ? 5 + Math.random() * 20 : 75 + Math.random() * 20; div.style.left = leftVal + "%"; div.style.top = (10 + Math.random() * 75) + "%"; document.body.appendChild(div); setTimeout(() => div.remove(), 6000); }
+    function startResultBackgroundLoop(){ clearResultLoop(); particles = []; rockets = []; launchQueue = []; startFireworkShow(true); resultLoopInterval = setInterval(() => { if(screens.result.classList.contains("active")) startFireworkShow(true); }, 7200); }
+    function clearResultLoop(){ clearInterval(resultLoopInterval); resultLoopInterval = null; }
+
+    function getColorThemes(){
+      const lv = levels.color; const pool = ["#ffffff","#ff4d4d","#4da6ff","#ffe066","#66ff99","#ff66cc","#ff944d","#b366ff","#66ffff","#ffd700","#adff2f","#ff1493","#00ffcc","#ff4500","#00bfff","#da70d6","#7fff00","#ff00ff","#33ffaa","#ffcc33"];
+      let colorCount = lv < 50 ? 2 : 3; colorCount = Math.min(3, Math.max(1, colorCount)); let poolLimit = Math.min(20, 3 + Math.floor(lv / 8)); if(lv >= 100) poolLimit = 20;
+      const themes = [];
+      for(let i=0; i<10; i++){ if(i === 0){ themes.push(["#ffffff"]); continue; } const theme = []; let available = pool.slice(0, poolLimit); if(i < 5){ theme.push("#ffffff"); available = available.filter(c => c !== "#ffffff"); } const count = Math.min(available.length, colorCount - theme.length); for(let j=0; j<count; j++){ const idx = Math.floor(Math.random() * available.length); theme.push(available.splice(idx, 1)[0]); } themes.push(theme); }
+      return themes;
+    }
+
+    function createFireworkStyle(finale){
+      const themes = getColorThemes(); const colors = themes[Math.floor(Math.random() * themes.length)].slice();
+      const allSymbols = ["*", "+", "･", "◆", "★", "⯍", "✦", "✺", "⬢", "✩", "✹", "✳", "✧", "✿", "❄", "✵", "❈", "❋", "✧", "✸", "✢", "⯄", "𐀏", "🟓", "☻", "❤"];
+      let availableRange = Math.min(26, 6 + Math.floor(levels.spread / 12)); if(levels.spread >= 250) availableRange = 26;
+      const pool = allSymbols.slice(0, availableRange); const symbols = []; for(let i=0; i<4; i++){ if(pool.length === 0) break; const idx = Math.floor(Math.random() * pool.length); symbols.push(pool.splice(idx, 1)[0]); }
+      if(finale){ colors.push("#ffd700"); symbols[0] = "★"; } return { colors, symbols };
+    }
+
+    function chooseStyleColor(style){ if(style.colors.length === 1) return style.colors[0]; const lv = levels.color; if(Math.random() < 0.15) return "#ffffff"; return style.colors[Math.floor(Math.random() * style.colors.length)]; }
+    let finaleWaiting = false;
+    function getSpreadPower(){ const lv = levels.spread; const base = Math.min(canvas.width, canvas.height); if(lv < 10) return base / 50; if(lv < 50) return base / 30; if(lv < 100) return base / 10; return base / 5 + Math.min(180, (lv - 100) * 0.18); }
+    function getFireworkCount(){ const lv = levels.amount; if(lv < 10) return 1; if(lv < 50) return 3; if(lv < 100) return 10; return 20 + Math.floor((lv - 100) / 80); }
+    let turnQueue = []; let lastTurnExplosionFrame = 0; let lastTurnExplosionLife = 0;
+
+    function startFireworkShow(isResultLoop){
+      rockets = []; launchQueue = []; turnQueue = []; finaleWaiting = false; const count = isResultLoop ? Math.min(PARAMS.fireworks.maxResultLoopCount, getFireworkCount()) : Math.min(PARAMS.fireworks.maxMainCount, getFireworkCount()); const turns = Math.min(PARAMS.fireworks.maxTurns, Math.max(1, Math.ceil(count / 4))); let remaining = count;
+      for(let t=0; t<turns; t++){ const perTurn = Math.ceil(remaining / (turns - t)); remaining -= perTurn; const turnRockets = []; let clusterInTurn = false; for(let i=0; i<perTurn; i++){ const type = chooseFireworkType(clusterInTurn); if(type.startsWith("cluster")) clusterInTurn = true; turnRockets.push({ time: 400 + i * 260 + Math.random() * 260, finale: false, type: type, silent: isResultLoop, style: createFireworkStyle(false) }); } turnQueue.push(turnRockets); }
+      if(levels.amount >= 100 && !isResultLoop) finaleWaiting = true; if(turnQueue.length > 0){ launchQueue = turnQueue.shift(); launchTimer = 0; }
+    }
+
+    function checkFinaleTrigger(){ if(!finaleWaiting || launchQueue.length > 0 || rockets.length > 0) return; if(particles.length < 50){ finaleWaiting = false; fireRocket({ finale: true, type: "normal", silent: false, style: createFireworkStyle(true) }); showFinaleAnticipation(); } }
+    function showFinaleAnticipation(){ const words = TEXTS.audience.anticipation; const count = 3 + Math.floor(Math.random() * 2); for(let i=0; i<count; i++){ setTimeout(() => { const div = document.createElement("div"); div.className = "reaction"; div.textContent = words[Math.floor(Math.random() * words.length)]; div.style.left = (20 + Math.random() * 60) + "%"; div.style.bottom = (25 + Math.random() * 50) + "px"; div.style.fontSize = (20 + Math.random() * 10) + "px"; document.body.appendChild(div); setTimeout(() => div.remove(), 2500); }, i * 350 + Math.random() * 200); } }
+
+    function chooseFireworkType(alreadyHasCluster = false){
+      const lv = levels.amount, ul = PARAMS.fireworks.unlockLevels, cp = PARAMS.fireworks.cluster, cands = ["normal"];
+      if(lv >= ul.ring) cands.push("ring"); if(!alreadyHasCluster && lv >= ul.clusterRing) cands.push("clusterRing"); if(lv >= ul.willow) cands.push("willow"); if(!alreadyHasCluster && lv >= ul.cluster) cands.push("cluster");
+      if(lv >= ul.ring2) cands.push("ring2"); if(!alreadyHasCluster && lv >= ul.clusterRing2) cands.push("clusterRing2"); if(lv >= ul.willowLine) cands.push("willowLine"); if(lv >= ul.strobe) cands.push("strobe");
+      if(!alreadyHasCluster && lv >= ul.clusterStrobe) cands.push("clusterStrobe"); if(lv >= ul.ring3) cands.push("ring3"); if(!alreadyHasCluster && lv >= ul.clusterRing3) cands.push("clusterRing3"); if(lv >= ul.heart) cands.push("heart"); if(!alreadyHasCluster && lv >= ul.clusterHeart) cands.push("clusterHeart");
+      const weighted = []; cands.forEach(t => { const w = t.startsWith("cluster") ? cp.weightCluster : cp.weightNonCluster; for(let i=0; i<w; i++) weighted.push(t); });
+      return weighted[Math.floor(Math.random() * weighted.length)];
+    }
+
+    function fireRocket(data){
+      const x = data.finale ? canvas.width / 2 : canvas.width * (0.18 + Math.random() * 0.64), ty = data.finale ? canvas.height * 0.28 : canvas.height * (0.18 + Math.random() * 0.32);
+      rockets.push({ x, y: canvas.height + 24, vx: data.finale ? 0 : (Math.random() - 0.5) * 0.65, vy: -6.2 - Math.random() * 1.3, targetY: ty, finale: data.finale, type: data.type, silent:data.silent, style:data.style, trail:[] });
+    }
+
+    function explode(x, y, finale, type, silent, style, lifeOverride, sizeScale = 1.0){
+      const spread = getSpreadPower() * (finale ? 1.85 : 1) * sizeScale;
+      const totalCount = Math.max(4, Math.min(PARAMS.fireworks.particleCap, (PARAMS.fireworks.baseParticles + levels.spread * PARAMS.fireworks.spreadParticleFactor + (finale ? PARAMS.fireworks.finaleExtraParticles : 0)) * sizeScale));
+      skyFlash = Math.min(0.38, skyFlash + (finale ? PARAMS.fireworks.skyFlashFinale : PARAMS.fireworks.skyFlashNormal)); if(!silent) showAudienceReaction(finale);
+      let explosionLife = 120;
+      if(finale){
+        const layers = 3; const particlesPerLayer = Math.floor(totalCount / layers);
+        for(let l=0; l<layers; l++){
+          const layerSymbol = style.symbols[l % style.symbols.length]; const layerSpeedBase = (spread / 34) * (1.0 - l * 0.25); const spokes = Math.max(6, Math.floor(particlesPerLayer / 1.5)); const particlesPerSpoke = Math.ceil(particlesPerLayer / spokes); const angleOffset = Math.random() * Math.PI * 2;
+          for(let s=0; s<spokes; s++){ const angle = angleOffset + (s / spokes) * Math.PI * 2; const csp = (s === spokes - 1) ? (particlesPerLayer - (particlesPerSpoke * s)) : particlesPerSpoke; for(let p=0; p<Math.max(1, csp); p++){ const speed = layerSpeedBase * (0.85 + Math.random() * 0.3) + 0.35; particles.push({ x,y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 180, maxLife: 180, text: layerSymbol, color: chooseStyleColor(style), size: Math.min(34, 18 + levels.spread / 20), gravity: PARAMS.fireworks.gravityBase + Math.random() * PARAMS.fireworks.gravityRandom, drag: 0.988, glow: 18, isWillow: true, history: [] }); } }
+          explosionLife = 180;
+        }
+        for(let i=0; i<40; i++){ const speed = Math.random() * 0.15; const angle = Math.random() * Math.PI * 2; particles.push({ x,y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 280, maxLife: 280, text: "✦", color: "white", size: 18, gravity: 0.003, drag: 0.999, glow: 35 }); }
+        for(let i=0; i<30; i++){ const angle = (i / 30) * Math.PI * 2; const speed = 1.0; particles.push({ x,y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 220, maxLife: 220, text: "✺", color: "#ffd700", size: 12, gravity: 0.018, drag: 0.992, glow: 15, isWillow: true, history: [], trailSizeScale: 1.0 }); }
+        for(let i=0; i<20; i++){ const angle = (i / 20) * Math.PI * 2 + 0.2; const speed = 2.2; particles.push({ x,y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 190, maxLife: 190, text: "✧", color: "#66ffff", size: 14, gravity: 0.025, drag: 0.985, glow: 20, isWillow: true, history: [], trailSizeScale: 1.0 }); }
+        for(let i=0; i<25; i++){ const speed = Math.random() * 4 + 1; const angle = Math.random() * Math.PI * 2; particles.push({ x,y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 100+Math.random()*60, maxLife: 160, text: "✱", color: "white", size: 8, gravity: 0.04, drag: 0.97, glow: 25 }); }
+        explode(x, y, false, "strobe", silent, createFireworkStyle(false), 180);
+      } else {
+        for(let i=0; i<totalCount; i++){
+          let vx, vy, life, drag, gravity, strobe; let isW = false, isWL = false, isCP = false, history = null; let childType = "normal"; let pSize = Math.min(34, 9 + levels.spread / 22) * sizeScale; const color = chooseStyleColor(style); const symbol = style.symbols[i % style.symbols.length]; const baseSpeed = spread / 34;
+          let currentTotalCount = totalCount; if(type.startsWith("cluster")){ currentTotalCount = Math.floor(PARAMS.fireworks.cluster.count + levels.spread / 160); if(i >= currentTotalCount) break; }
+          if(type.startsWith("cluster")){ const c = PARAMS.fireworks.cluster; const angle = Math.PI + Math.random() * Math.PI, s = Math.random() * baseSpeed * c.parentSpeedRandom + (baseSpeed * c.parentSpeedBase); vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 100 + Math.random() * 40; drag = 0.985; gravity = PARAMS.fireworks.gravityBase; isCP = true; if(type === "clusterRing") childType = "ring"; else if(type === "clusterRing2") childType = "ring2"; else if(type === "clusterRing3") childType = "ring3"; else if(type === "clusterStrobe") childType = "strobe"; else if(type === "clusterHeart") childType = "heart"; }
+          else if(type === "heart"){ const t = (i / totalCount) * Math.PI * 2, hx = 16 * Math.pow(Math.sin(t), 3), hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)), s = baseSpeed * 0.09; vx = hx * s; vy = hy * s; life = 140; drag = 0.985; gravity = (PARAMS.fireworks.gravityBase * 0.85) + Math.random() * PARAMS.fireworks.gravityRandom; isW = true; history = []; }
+          else if(type === "ring" || type === "ring2" || type === "ring3"){
+            const rt = type === "ring3" ? 3 : (type === "ring2" ? 2 : 1), weights = PARAMS.fireworks.ringLayerWeights; let sumW = 0; for(let r=0; r<rt; r++) sumW += weights[r];
+            let ri = 0, cumW = 0, pcw = 0; for(let r=0; r<rt; r++){ const th = ((cumW + weights[r]) / sumW) * totalCount; if(i < th){ ri = r; pcw = cumW; break; } cumW += weights[r]; }
+            const ctr = (weights[ri] / sumW) * totalCount, indexInRing = i - (pcw / sumW) * totalCount, ba = (indexInRing / ctr) * Math.PI * 2, wobble = PARAMS.fireworks.wobbleFactor, angle = ba + (Math.random() - 0.5) * wobble;
+            let sf = 1.1; if(ri === 1){ sf = 0.62; pSize *= 1.45; } else if(ri === 2){ sf = 0.32; pSize *= 2.1; }
+            const s = baseSpeed * sf * (1 + (Math.random() - 0.5) * wobble); vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 130 + ri * 15; drag = 0.99; gravity = PARAMS.fireworks.gravityBase + Math.random() * PARAMS.fireworks.gravityRandom; isW = true; history = [];
+          }
+          else if(type === "willow"){ const angle = Math.random() * Math.PI * 2, s = Math.random() * baseSpeed * 0.8 + 0.45; vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 180; drag = 0.993; gravity = (PARAMS.fireworks.gravityBase * 1.7) + Math.random() * PARAMS.fireworks.gravityRandom; isW = true; history = []; }
+          else if(type === "willowLine"){ const angle = Math.random() * Math.PI * 2, s = Math.random() * baseSpeed * 0.8 + 0.45; vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 180; drag = 0.993; gravity = (PARAMS.fireworks.gravityBase * 1.7) + Math.random() * PARAMS.fireworks.gravityRandom; isWL = true; history = []; }
+          else if(type === "strobe"){ const angle = Math.random() * Math.PI * 2, s = Math.random() * baseSpeed + 0.35; vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 140; drag = 0.987; gravity = PARAMS.fireworks.gravityBase + Math.random() * PARAMS.fireworks.gravityRandom; strobe = 5 + Math.random() * 15; }
+          else { const angle = Math.random() * Math.PI * 2, s = Math.random() * baseSpeed + 0.35; vx = Math.cos(angle) * s; vy = Math.sin(angle) * s; life = 118; drag = 0.987; gravity = PARAMS.fireworks.gravityBase + Math.random() * PARAMS.fireworks.gravityRandom; }
+          if(lifeOverride) life = lifeOverride; particles.push({ x, y, vx, vy, life, maxLife: life, text: symbol, color, size: pSize, gravity, drag, glow: 12, strobe, isWillow:isW, isWillowLine:isWL, isClusterParent:isCP, history, style, childType });
+          explosionLife = life;
+        }
+      }
+      const sc = finale ? 50 : 15; for(let i=0; i<sc; i++){ const angle = Math.random() * Math.PI * 2, s = Math.random() * spread / 50 + 0.3; particles.push({ x,y,vx: Math.cos(angle)*s, vy: Math.sin(angle)*s, life: 60+Math.random()*40, maxLife: 100, text: "･", color: "white", size: 6, gravity: PARAMS.fireworks.gravityBase * 0.9, drag: 0.98, glow: 15 }); }
+      if(!silent){ lastTurnExplosionFrame = frameCount; lastTurnExplosionLife = explosionLife; }
+    }
+
+    function showAudienceReaction(finale){
+      const score = levels.color + levels.spread + levels.amount; let words = score >= 250 ? TEXTS.audience.good : (score < 60 ? TEXTS.audience.low : TEXTS.audience.normal); if(finale) words = TEXTS.audience.finale;
+      const count = finale ? 16 : Math.min(4, Math.max(1, Math.floor(score / 120) + 1));
+      for(let i=0;i<count;i++){ const delay = finale ? i * 140 : i * 220; setTimeout(() => { const div = document.createElement("div"); div.className = "reaction"; div.textContent = words[Math.floor(Math.random() * words.length)]; div.style.left = (20 + Math.random() * 60) + "%"; div.style.bottom = (25 + Math.random() * 50) + "px"; div.style.fontSize = (finale ? 20 + Math.random() * 16 : 18 + Math.random() * 14) + "px"; document.body.appendChild(div); setTimeout(() => div.remove(), 3200); }, delay); }
+    }
+
+    function drawNightSky(){
+      const g = ctx.createLinearGradient(0,0,0,canvas.height); g.addColorStop(0,"#00020a"); g.addColorStop(0.35,"#010817"); g.addColorStop(0.68,"#020511"); g.addColorStop(1,"#000000"); ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.save(); ctx.translate(canvas.width*0.56, canvas.height*0.2); ctx.rotate(-0.32); const mw = ctx.createRadialGradient(0,0,10,0,0,canvas.width*0.58); mw.addColorStop(0,"rgba(170,195,255,0.10)"); mw.addColorStop(0.38,"rgba(90,120,190,0.07)"); mw.addColorStop(1,"rgba(80,110,180,0)"); ctx.fillStyle = mw; ctx.beginPath(); ctx.ellipse(0,0,canvas.width*0.58,canvas.height*0.115,0,0,Math.PI*2); ctx.fill();
+      for(const d of milkyWayDots){ d.twinkle += d.speed; const x = d.t * canvas.width * 0.53, y = d.n * canvas.height, pulse = 0.65 + Math.sin(d.twinkle) * 0.35; ctx.globalAlpha = d.alpha * pulse; ctx.fillStyle = "rgba(220,235,255,1)"; ctx.beginPath(); ctx.arc(x,y,d.size,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+      for(const s of stars){ s.twinkle += s.speed; const blink = Math.pow((Math.sin(s.twinkle) + 1) / 2, 3), alpha = s.alpha + blink * s.blinkPower; ctx.globalAlpha = Math.max(0.08, Math.min(1, alpha)); ctx.fillStyle = "white"; ctx.shadowColor = "white"; ctx.shadowBlur = blink > 0.82 ? 8 : 0; ctx.beginPath(); ctx.arc(s.x,s.y,s.size + blink * 0.45,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.globalAlpha = 1;
+      if(skyFlash > 0.002){ const flash = ctx.createRadialGradient(canvas.width/2, canvas.height*0.35, 10, canvas.width/2, canvas.height*0.35, canvas.width*0.75); flash.addColorStop(0, "rgba(180,210,255," + skyFlash + ")"); flash.addColorStop(0.45, "rgba(120,160,255," + (skyFlash * 0.45) + ")"); flash.addColorStop(1, "rgba(120,160,255,0)"); ctx.fillStyle = flash; ctx.fillRect(0,0,canvas.width,canvas.height); skyFlash *= 0.90; }else skyFlash = 0;
+    }
+
+    function draw(){
+      frameCount++; drawNightSky(); ctx.fillStyle = "rgba(0,0,0,0.075)"; ctx.fillRect(0,0,canvas.width,canvas.height); launchTimer += 16;
+      for(let i=launchQueue.length-1;i>=0;i--){ if(launchTimer >= launchQueue[i].time){ fireRocket(launchQueue[i]); launchQueue.splice(i,1); } }
+      if(isMainShowPlaying && launchQueue.length === 0 && rockets.length === 0 && turnQueue.length > 0){ if(frameCount >= lastTurnExplosionFrame + lastTurnExplosionLife * PARAMS.fireworks.turnWaitRatio){ launchQueue = turnQueue.shift(); launchTimer = 0; } }
+      for(let i=rockets.length-1;i>=0;i--){
+        const r = rockets[i]; r.trail.push({x:r.x,y:r.y}); if(r.trail.length > 20) r.trail.shift(); r.x += r.vx; r.y += r.vy; r.vy += 0.035;
+        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.beginPath(); for(let t=0;t<r.trail.length;t++){ const p = r.trail[t]; if(t === 0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); } ctx.stroke(); ctx.restore();
+        if(r.y <= r.targetY || r.vy >= -0.2){ if(r.finale) explode(canvas.width / 2, r.y, true, r.type, r.silent, r.style); else explode(r.x, r.y, false, r.type, r.silent, r.style); rockets.splice(i,1); }
+      }
+      for(let i=particles.length-1; i>=0; i--){
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx += PARAMS.fireworks.wind; p.vx *= p.drag; p.vy *= p.drag; p.life--;
+        if(p.isClusterParent && p.life <= p.maxLife / 2){ const c = PARAMS.fireworks.cluster, fs = c.childScale * (1 + (Math.random() * 2 - 1) * c.childScaleRandom); explode(p.x, p.y, false, p.childType || "normal", true, p.style, null, fs); particles.splice(i,1); continue; }
+        const wt = PARAMS.fireworks.willowTrail; if((p.isWillow || p.isWillowLine) && frameCount % wt.spawnInterval === 0){ p.history.push({x: p.x, y: p.y}); if(p.history.length > wt.maxHistory) p.history.shift(); }
+        if(p.life <= 0) particles.splice(i,1);
+      }
+      const maxParticles = 30000; if(particles.length > maxParticles) particles.splice(0, particles.length - maxParticles);
+      const maxDraw = 20000, startIdx = Math.max(0, particles.length - maxDraw);
+      for(let i=particles.length-1; i>=startIdx; i--){
+        const p = particles[i], sprite = spriteCache.get(`${p.text}-${p.color}`); if(!sprite) continue; let alpha = p.life / p.maxLife;
+        if((p.isWillow || p.isWillowLine) && p.history && p.history.length > 0){
+          const wt = PARAMS.fireworks.willowTrail;
+          if(p.isWillow){ for(let j=0; j<p.history.length; j++){ const pos = p.history[j], age = (p.history.length - j), ratio = age / p.history.length, ta = (1 - ratio) * alpha * 0.5, ts = (p.size * (p.trailSizeScale || wt.initialSizeFactor)) * (1 - ratio); if(ta > 0.01){ ctx.globalAlpha = ta; ctx.fillStyle = p.color; ctx.fillRect(pos.x - ts/2, pos.y - ts/2, ts, ts); } } }
+          else if(p.isWillowLine && p.history.length > 1){ ctx.lineCap = "round"; ctx.lineJoin = "round"; for(let j=1; j<p.history.length; j++){ const p1 = p.history[j-1], p2 = p.history[j], age = (p.history.length - j), ratio = age / p.history.length, ta = (1 - ratio) * alpha * 0.45, tw = (p.size * (p.trailSizeScale || wt.initialSizeFactor)) * (1 - ratio); if(ta > 0.01){ ctx.globalAlpha = ta; ctx.strokeStyle = p.color; ctx.lineWidth = tw; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); } } }
+        }
+        if(p.strobe){ const s = Math.sin(frameCount / p.strobe * Math.PI * 2); if(s < 0) alpha = 0; }
+        const ds = p.size; ctx.globalAlpha = alpha; ctx.drawImage(sprite, p.x - ds/2, p.y - ds/2, ds, ds);
+      }
+      ctx.globalAlpha = 1; checkFinaleTrigger(); checkMainShowEnd(); requestAnimationFrame(draw);
+    }
+
+    initTexts(); initSprites(); updateLevelView(); draw();
+  </script>
+</body>
+</html>
