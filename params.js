@@ -8,6 +8,7 @@ const PARAMS = {
   autoClickMaxLevel: 10,           // 自動製作の最大レベル (初期: 10)
   showEndMinWait: 2500,            // ショー終了後の最低待機時間（ミリ秒） (初期: 2500)
   finishParticleThreshold: 12,     // ショー終了判定となる残りパーティクル数 (初期: 12)
+  showPrepEffect: 1,               // クラフト終了後のレベルアップ演出 (1: 表示, 0: スキップ)
   curtainDuration: 3000,           // 暗幕の演出時間（ミリ秒） (初期: 3000)
   rankThresholds: { S: 900, A: 650, B: 400, C: 220, D: 90 }, // 評価ランクの閾値
   resultWeights: { color: 0.18, spread: 0.18, amount: 0.18, firework: 0.28, audience: 0.18 }, // 各項目の重み

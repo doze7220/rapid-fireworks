@@ -516,14 +516,23 @@ function endPushingTime(){
   timerLabel.textContent = "";
   timerText.textContent = "";
 
-  showCenterMessage(TEXTS.labels.preparing);
-
-  setTimeout(() => {
-    startPreparationSequence();
-  }, 1800);
+  if(PARAMS.showPrepEffect === 0){
+    // 演出をスキップして即座にショーを開始
+    startMainShow();
+  } else {
+    showCenterMessage(TEXTS.labels.preparing);
+    setTimeout(() => {
+      startPreparationSequence();
+    }, 1800);
+  }
 }
 
 function startPreparationSequence(){
+  if(PARAMS.showPrepEffect === 0){
+    startMainShow();
+    return;
+  }
+
   showScreen("preparation");
   const items = [
     { id: "Amount", val: levels.amount, label: TEXTS.labels.result.amount },
