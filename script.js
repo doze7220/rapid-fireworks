@@ -7,6 +7,15 @@ let skyFlash = 0;
 
 const spriteCache = new Map();
 
+// モバイル端末向けバイブレーション（触覚フィードバック）関数
+function triggerVibrate(pattern){
+  if(navigator.vibrate){
+    try {
+      navigator.vibrate(pattern);
+    } catch(e) {}
+  }
+}
+
 function initSprites(){
   const allSymbols = ["*", "+", "･", "◆", "★", "⯍", "✦", "✺", "⬢", "✩", "✹", "✳", "✧", "✿", "❄", "✵", "❈", "❋", "✧", "✸", "✢", "⯄", "𐀏", "🟓", "※", "☻"];
   const allColors = [
@@ -230,6 +239,7 @@ function levelUp(key){
   if(!isPushingTime) return;
   levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.click);
   updateLevelView();
+  triggerVibrate(8);
 }
 
 function autoLevelUp(key, button){
@@ -237,6 +247,7 @@ function autoLevelUp(key, button){
   levels[key] = Math.min(PARAMS.maxLevel, levels[key] + upgrades.autoClick);
   updateLevelView();
   playButtonEffect(button, false);
+  triggerVibrate(8);
 }
 
 function restartGame(){
@@ -961,7 +972,10 @@ function explode(x, y, finale, type, silent, style, lifeOverride, sizeScale = 1.
   const spread = getSpreadPower() * (finale ? 1.85 : 1) * sizeScale;
   const totalCount = Math.max(4, Math.min(PARAMS.fireworks.particleCap, (PARAMS.fireworks.baseParticles + levels.spread * PARAMS.fireworks.spreadParticleFactor + (finale ? PARAMS.fireworks.finaleExtraParticles : 0)) * sizeScale));
   skyFlash = Math.min(0.38, skyFlash + (finale ? PARAMS.fireworks.skyFlashFinale : PARAMS.fireworks.skyFlashNormal));
-  if(!silent) showAudienceReaction(finale);
+  if(!silent) {
+    showAudienceReaction(finale);
+    triggerVibrate(finale ? [60, 40, 60] : 25);
+  }
 
   let explosionLife = 120;
 

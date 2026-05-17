@@ -63,3 +63,26 @@ const PARAMS = {
     }
   }
 };
+
+// ==========================================
+// スマートフォン（モバイル環境）用パラメータチューニング
+// ==========================================
+(function() {
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  if (isMobile) {
+    // 星空の描画数を削減して描画負荷を下げる
+    PARAMS.nightSky.starCount = 120;
+    PARAMS.nightSky.milkyWayDotCount = 200;
+
+    // 花火の同時発射数と最大パーティクル数を制限
+    PARAMS.fireworks.maxMainCount = 24;          // PC: 35 -> モバイル: 24
+    PARAMS.fireworks.particleCap = 360;          // PC: 720 -> モバイル: 360
+    PARAMS.fireworks.finaleExtraParticles = 120; // PC: 250 -> モバイル: 120
+    PARAMS.fireworks.baseParticles = 24;         // PC: 34 -> モバイル: 24
+    PARAMS.fireworks.spreadParticleFactor = 1.0; // PC: 1.75 -> モバイル: 1.0
+
+    // 柳の残像の長さも少し短くして負荷軽減
+    PARAMS.fireworks.willowTrail.maxHistory = 8; // PC: 12 -> モバイル: 8
+    PARAMS.fireworks.willowTrail.spawnInterval = 8; // PC: 6 -> モバイル: 8
+  }
+})();

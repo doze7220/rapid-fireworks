@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0}
 .game-subtitle{font-size:28px;margin:0 0 60px;color:#fff;text-shadow:0 0 10px #000,0 0 20px #fff;letter-spacing:.1em;font-weight:bold}
 .start-prompt-btn{background:none;border:none;color:#fff;font-size:32px;font-weight:900;letter-spacing:.2em;text-shadow:0 0 15px #4da6ff,0 0 30px #ff66cc;animation:pulsePrompt 1.8s ease-in-out infinite;cursor:pointer;padding:20px 40px}
 @keyframes pulsePrompt{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
-button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none;transition:transform .08s ease,filter .12s ease}
+button{font-size:18px;padding:12px 22px;margin:6px;cursor:pointer;border-radius:12px;border:none;transition:transform .08s ease,filter .12s ease;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 button.pressing{transform:scale(.92)}
 button.pop{animation:buttonPop .22s ease-out}
 @keyframes buttonPop{0%{transform:scale(.92)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
@@ -110,7 +110,7 @@ button.pop{animation:buttonPop .22s ease-out}
   transition: opacity 0.3s, background 0.3s;
   align-items: center;
 }
-.debug-menu:hover {
+.debug-menu:hover, .debug-menu:active {
   opacity: 1;
   background: rgba(0,0,0,0.8);
 }
@@ -152,4 +152,151 @@ button.pop{animation:buttonPop .22s ease-out}
   color: rgba(255,255,255,0.4);
   pointer-events: none;
   font-weight: bold;
+}
+
+/* ==========================================
+   スマートフォン向け（レスポンシブ）スタイル
+   ========================================== */
+@media (max-width: 600px) {
+  /* ① タイトル画面の最適化 */
+  .game-title {
+    margin: 0 0 5px;
+  }
+  .game-title .big-letter {
+    font-size: 72px;
+  }
+  .game-title .word {
+    font-size: 40px;
+  }
+  .game-title .second {
+    margin-top: 5px;
+  }
+  .game-subtitle {
+    font-size: 16px;
+    margin: 0 0 32px;
+  }
+  .start-prompt-btn {
+    font-size: 20px;
+    padding: 12px 24px;
+  }
+
+  /* ② クラフト画面（制限時間とボタン）の最適化 */
+  #countdownLabel, #timerLabel {
+    top: 26%;
+    font-size: 20px;
+  }
+  #countdownText, #timerText {
+    top: 33%;
+    font-size: 54px;
+  }
+  .level-buttons {
+    top: 68%;
+    gap: 8px;
+    width: 94%;
+    justify-content: center;
+  }
+  .level-btn {
+    width: 98px;
+    height: 72px;
+    font-size: 13px;
+    padding: 4px;
+    margin: 2px;
+    border-radius: 10px;
+  }
+  .stat {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  #countdownTip, #craftingTip {
+    top: calc(68% - 36px - 44px);
+    font-size: 13px;
+  }
+  #craftDescription {
+    top: calc(68% + 36px + 12px);
+    font-size: 12px;
+  }
+
+  /* ③ 準備画面の縮小調整 */
+  .preparation {
+    padding: 24px;
+  }
+  .prep-list {
+    gap: 20px;
+  }
+  .prep-item {
+    font-size: 36px;
+  }
+  .prep-label {
+    margin-right: 12px;
+  }
+
+  /* ④ 結果画面（リザルトフレーム）のコンパクト化 */
+  .result-frame {
+    padding: 10px 16px 12px;
+    border-width: 2px;
+    border-radius: 16px;
+  }
+  .result-table {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .result-table td {
+    padding: 2px 4px;
+  }
+  .total-score {
+    font-size: 18px;
+    margin-top: 4px;
+  }
+  .final-rank {
+    font-size: 48px;
+  }
+  .rank-comment {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .upgrade-line {
+    margin: 6px auto;
+  }
+  .upgrade-points {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .upgrade-buttons {
+    gap: 6px;
+  }
+  .upgrade-btn {
+    width: 96px;
+    min-height: 52px;
+    font-size: 10px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+  .upgrade-small {
+    font-size: 9px;
+  }
+  #upgradeDescription {
+    margin: 8px 0;
+    font-size: 11px;
+    min-height: 18px;
+  }
+  .retry-btn {
+    min-width: 120px;
+    font-size: 14px;
+    padding: 8px 16px;
+    margin-top: 6px;
+  }
+
+  /* ⑤ デバッグメニューの折り返し対応 */
+  .debug-menu {
+    width: 92vw;
+    padding: 4px 8px;
+    bottom: 4px;
+  }
+  .debug-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .db-link, .db-link-label, .db-sep {
+    font-size: 9px;
+  }
 }
