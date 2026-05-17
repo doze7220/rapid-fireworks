@@ -321,10 +321,7 @@ document.querySelectorAll(".db-fire").forEach(btn => {
   });
 });
 
-colorBtn.addEventListener("click", () => levelUp("color"));
-spreadBtn.addEventListener("click", () => levelUp("spread"));
-amountBtn.addEventListener("click", () => levelUp("amount"));
-
+// 単発タップ/クリックと長押し自動連打の統合ハンドリング
 setupHoldAutoClick(colorBtn, "color");
 setupHoldAutoClick(spreadBtn, "spread");
 setupHoldAutoClick(amountBtn, "amount");
@@ -336,11 +333,19 @@ upgradeAutoClickBtn.addEventListener("click", () => buyUpgrade("autoClick"));
 upgradeTimeBtn.addEventListener("click", () => buyUpgrade("time"));
 
 function setupHoldAutoClick(button, key){
-  button.addEventListener("mousedown", () => startAutoClick(key, button));
-  button.addEventListener("touchstart", (e) => {
-    e.preventDefault();
+  const onPress = (e) => {
+    if(e.cancelable) e.preventDefault();
+    
+    // 押し下げた瞬間に即座に1回レベルアップ
+    levelUp(key);
+    
+    // 長押し自動製作の開始
     startAutoClick(key, button);
-  }, {passive:false});
+  };
+
+  button.addEventListener("mousedown", onPress);
+  button.addEventListener("touchstart", onPress, {passive:false});
+  
   button.addEventListener("mouseup", clearAutoClick);
   button.addEventListener("mouseleave", clearAutoClick);
   button.addEventListener("touchend", clearAutoClick);
